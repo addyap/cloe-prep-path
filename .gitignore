@@ -43,3 +43,8 @@ BOOTSTRAP_NEW_DB.sql
 # Kokoro voice model (npm run audio:setup)
 .venv-kokoro
 .wrangler
+
+# Bun is the package manager (bun.lock); keep npm/yarn/pnpm lockfiles out.
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
