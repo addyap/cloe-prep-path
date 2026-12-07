@@ -110,9 +110,7 @@ export function MeridianHero() {
       for (let i = 0; i < SKILLS.length; i++) {
         const b = bright.current[i];
         b.v += (b.t - b.v) * 0.08;
-        const grow = reduce
-          ? 1
-          : ease(Math.min(Math.max((el - 200 - i * 160) / 1500, 0), 1));
+        const grow = reduce ? 1 : ease(Math.min(Math.max((el - 200 - i * 160) / 1500, 0), 1));
         if (grow <= 0) continue;
         const [r, g, bl] = SKILLS[i].c;
         const passes: Array<[number, number]> = [
@@ -199,8 +197,7 @@ export function MeridianHero() {
         for (let m = 0; m < 14; m++) {
           const seed = m * 97.13;
           const my = H - ((time * 0.012 + seed * 30) % (H * 0.8));
-          const mx =
-            W * 0.4 + ((seed * 53) % (W * 0.5)) + Math.sin(time * 0.0006 + seed) * 14;
+          const mx = W * 0.4 + ((seed * 53) % (W * 0.5)) + Math.sin(time * 0.0006 + seed) * 14;
           ctx.beginPath();
           ctx.fillStyle = `rgba(210,225,230,${0.05 + 0.05 * Math.sin(time * 0.001 + seed)})`;
           ctx.arc(mx, my, 1.1, 0, 7);
@@ -263,7 +260,10 @@ export function MeridianHero() {
           CLOE&nbsp;Prep
         </Link>
         <nav aria-label="Main" className="flex items-center gap-5 sm:gap-7 text-sm">
-          <Link to="/pricing" className="hidden sm:block text-white/70 hover:text-white transition-colors">
+          <Link
+            to="/pricing"
+            className="hidden sm:block text-white/70 hover:text-white transition-colors"
+          >
             Pricing
           </Link>
           <Link
@@ -316,7 +316,10 @@ export function MeridianHero() {
 
       {/* skill legend — hover to isolate a strand */}
       <div className="mh-rise mh-d3 absolute z-10 right-5 sm:right-8 md:right-14 bottom-[clamp(44px,8vh,84px)] hidden md:flex flex-col items-end gap-2.5 text-right">
-        <span className="mb-1 text-[10.5px] uppercase tracking-[0.2em] text-white/40" style={{ fontFamily: MONO }}>
+        <span
+          className="mb-1 text-[10.5px] uppercase tracking-[0.2em] text-white/40"
+          style={{ fontFamily: MONO }}
+        >
           The four strands
         </span>
         {SKILLS.map((s, i) => (
