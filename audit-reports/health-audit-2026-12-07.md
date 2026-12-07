@@ -10,33 +10,33 @@ output (`*-main.txt` is `main` before any fix, `lint-branch.txt` is after) and
 browser screenshots.
 
 Fixes are on branch `audit/health-2026-12-07` (worktree
-`~/Documents/GitHub/wt-cloe-health-audit-2026-12-07`), four commits, not pushed.
+`~/Documents/GitHub/wt-cloe-health-audit-2026-12-07`), in PR #16.
 
 ## Results at a glance
 
-| #   | Check                                         | Result                                                                                                                                                                                                                      | Evidence                                              |
-| --- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| 1   | `bun install --frozen-lockfile`               | PASS                                                                                                                                                                                                                        | 197 packages, bun 1.3.14                              |
-| 2   | Typecheck `bunx tsc --noEmit`                 | PASS                                                                                                                                                                                                                        | `typecheck-main.txt` (exit 0)                         |
-| 3   | Lint `bun run lint`                           | **FAIL on main** (688 errors, 4 warnings) → PASS on branch (0 errors, 4 warnings)                                                                                                                                           | `lint-main.txt`, `lint-branch.txt`                    |
-| 4   | Tests `bun run test`                          | PASS, 13/13 on main; 16/16 on branch                                                                                                                                                                                        | `test-main.txt`                                       |
-| 5   | Production build `bun run build`              | PASS (Nitro `vercel` preset, 5 s)                                                                                                                                                                                           | `build-main.txt`                                      |
-| 6   | Lockfiles                                     | **FAIL**: `package-lock.json` has drifted from `bun.lock` (46 of 72 direct deps resolve to different versions)                                                                                                              | see M2                                                |
-| 7   | Every route, served from the production build | PASS: 8 public pages 200, 12 app routes 200, `/legal-notice` 301 → `/mentions-legales`, unknown path 404                                                                                                                    | table below                                           |
-| 8   | Main flows in the browser                     | PASS with one bug: onboarding → placement → dashboard, listening (recorded clip plays, answer, feedback), reading, grammar, word bank, writing, speaking, mock exam, progress, profile, pricing. **Streak bug** (H2, fixed) | screenshots                                           |
-| 9   | Console and network errors                    | PASS: only `/_vercel/insights/script.js` 404, which exists only on Vercel                                                                                                                                                   | —                                                     |
-| 10  | Listening audio files                         | PASS: 222 `audio_url`s, 0 missing files, 0 orphan files, 0 `tts:` placeholders, 0 listening items without audio                                                                                                             | —                                                     |
-| 11  | Mobile at 375 px                              | PASS: no horizontal overflow on any page checked; bottom tab bar on app pages                                                                                                                                               | `home-375px.jpg`, `dashboard-streak-before-375px.jpg` |
-| 12  | Supabase removal                              | PASS: no client, calls, env vars or `supabase/` folder remain; only comments, generated types and two `.gitignore` lines (L5)                                                                                               | —                                                     |
-| 13  | Kokoro TTS / shared player (PR #15)           | PASS: recorded clips play directly without loading the model; play cap counts down (2 → 1); feedback shows the script                                                                                                       | `listening-player-feedback.jpg`                       |
-| 14  | Footer credit and SEO link to thevitrine.fr   | PASS: footer "Website by The Vitrine" → `https://thevitrine.fr/en/`; bar "Websites" → `https://thevitrine.fr/en/#work`, both live                                                                                           | —                                                     |
-| 15  | Vercel headers (live site)                    | PASS: `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, HSTS, nonce CSP on HTML, 1-year immutable fonts and `/assets/*`                                                                              | curl below                                            |
-| 16  | SPA / SSR fallback                            | PASS: Nitro's `config.json` sends every non-file path to the server function, so every route renders server-side; no rewrites needed                                                                                        | —                                                     |
-| 17  | SEO basics                                    | PASS: public pages have own title, description, canonical, OG image, one `h1`; `robots.txt` blocks app routes and `/api/`; sitemap lists the 8 public pages                                                                 | —                                                     |
-| 18  | Accessibility basics                          | PASS with Low findings: no `img` without `alt`, skip link present, `lang="en"`; 2 contrast failures and 1 small tap target (L1, L2)                                                                                         | —                                                     |
-| 19  | Committed secrets                             | PASS: no keys or tokens in the tree or anywhere in git history; no `.env` tracked                                                                                                                                           | —                                                     |
-| 20  | `npm`/`bun audit`                             | **FAIL**: 65 advisories in `bun.lock` (1 critical, 46 high, 14 moderate, 4 low), almost all build/dev tooling                                                                                                               | `bun-audit.txt`, `npm-audit.txt`, see M1              |
-| 21  | Pricing rule                                  | PASS: no prices anywhere; pricing page says "Free during launch"                                                                                                                                                            | —                                                     |
+| #   | Check                                         | Result                                                                                                                                                                                                                      | Evidence                                                |
+| --- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 1   | `bun install --frozen-lockfile`               | PASS                                                                                                                                                                                                                        | 197 packages, bun 1.3.14                                |
+| 2   | Typecheck `bunx tsc --noEmit`                 | PASS                                                                                                                                                                                                                        | `typecheck-main.txt` (exit 0)                           |
+| 3   | Lint `bun run lint`                           | **FAIL on main** (688 errors, 4 warnings) → PASS on branch (0 errors, 4 warnings)                                                                                                                                           | `lint-main.txt`, `lint-branch.txt`                      |
+| 4   | Tests `bun run test`                          | PASS, 13/13 on main; 16/16 on branch                                                                                                                                                                                        | `test-main.txt`                                         |
+| 5   | Production build `bun run build`              | PASS (Nitro `vercel` preset, 5 s)                                                                                                                                                                                           | `build-main.txt`                                        |
+| 6   | Lockfiles                                     | **FAIL on main** (46 of 72 direct deps differ between `package-lock.json` and `bun.lock`) → **fixed**: `bun.lock` only, Vercel installs with Bun                                                                            | see M2                                                  |
+| 7   | Every route, served from the production build | PASS: 8 public pages 200, 12 app routes 200, `/legal-notice` 301 → `/mentions-legales`, unknown path 404                                                                                                                    | table below                                             |
+| 8   | Main flows in the browser                     | PASS with one bug: onboarding → placement → dashboard, listening (recorded clip plays, answer, feedback), reading, grammar, word bank, writing, speaking, mock exam, progress, profile, pricing. **Streak bug** (H2, fixed) | screenshots                                             |
+| 9   | Console and network errors                    | PASS: only `/_vercel/insights/script.js` 404, which exists only on Vercel                                                                                                                                                   | —                                                       |
+| 10  | Listening audio files                         | PASS: 222 `audio_url`s, 0 missing files, 0 orphan files, 0 `tts:` placeholders, 0 listening items without audio                                                                                                             | —                                                       |
+| 11  | Mobile at 375 px                              | PASS: no horizontal overflow on any page checked; bottom tab bar on app pages                                                                                                                                               | `home-375px.jpg`, `dashboard-streak-before-375px.jpg`   |
+| 12  | Supabase removal                              | PASS: no client, calls, env vars or `supabase/` folder remain; only comments, generated types and two `.gitignore` lines (L5)                                                                                               | —                                                       |
+| 13  | Kokoro TTS / shared player (PR #15)           | PASS: recorded clips play directly without loading the model; play cap counts down (2 → 1); feedback shows the script                                                                                                       | `listening-player-feedback.jpg`                         |
+| 14  | Footer credit and SEO link to thevitrine.fr   | PASS: footer "Website by The Vitrine" → `https://thevitrine.fr/en/`; bar "Websites" → `https://thevitrine.fr/en/#work`, both live                                                                                           | —                                                       |
+| 15  | Vercel headers (live site)                    | PASS: `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, HSTS, nonce CSP on HTML, 1-year immutable fonts and `/assets/*`                                                                              | curl below                                              |
+| 16  | SPA / SSR fallback                            | PASS: Nitro's `config.json` sends every non-file path to the server function, so every route renders server-side; no rewrites needed                                                                                        | —                                                       |
+| 17  | SEO basics                                    | PASS: public pages have own title, description, canonical, OG image, one `h1`; `robots.txt` blocks app routes and `/api/`; sitemap lists the 8 public pages                                                                 | —                                                       |
+| 18  | Accessibility basics                          | PASS with Low findings: no `img` without `alt`, skip link present, `lang="en"`; 2 contrast failures and 1 small tap target (L1, L2)                                                                                         | —                                                       |
+| 19  | Committed secrets                             | PASS: no keys or tokens in the tree or anywhere in git history; no `.env` tracked                                                                                                                                           | —                                                       |
+| 20  | `npm`/`bun audit`                             | **FAIL on main**: 65 advisories (1 critical, 46 high, 14 moderate, 4 low) → **fixed**: `bun audit` reports none                                                                                                             | `bun-audit.txt`, `npm-audit.txt`, `bun-audit-after.txt` |
+| 21  | Pricing rule                                  | PASS: no prices anywhere; pricing page says "Free during launch"                                                                                                                                                            | —                                                       |
 
 ### Routes (production build, served locally)
 
@@ -93,26 +93,40 @@ the branch. Checked in the browser: before `dashboard-streak-before-375px.jpg`
 
 ### Medium
 
-**M1. 65 dependency advisories.** Not fixed. Mostly build and lint tooling
-(`cross-spawn` critical is Windows-only through ESLint; `vite`, `esbuild`,
-`postcss`, `nanoid`, `browserslist`, `tar`, `@babel/core`). `sharp` (high) comes
-in through `kokoro-js` → `@huggingface/transformers` and is not in the browser
-or server bundle. The ones that reach the running site: `seroval` (moderate,
-TanStack's SSR serializer), `zod` 3 (high, memory DoS on large constrained
-collections; the server inputs have no such collections), and
-`@ai-sdk/provider-utils` (low). _Fix:_ `bun update` within the current ranges,
-rerun the checks, then judge what is left; `zod` needs a move to v4 to clear
-the advisory.
+**M1. 65 dependency advisories.** **Fixed** (`ce91207`). Mostly build and
+lint tooling (`cross-spawn` critical is Windows-only through ESLint; `vite`,
+`esbuild`, `postcss`, `nanoid`, `browserslist`, `tar`, `@babel/core`). The ones
+that reached the running site were `seroval` (TanStack's SSR serializer), `zod`
+3 and `@ai-sdk/provider-utils`. What changed:
 
-**M2. Two lockfiles that disagree.** Not fixed. `bun.lock` is the one the docs
-and `bunfig.toml` (24-hour release-age guard) use, but `package-lock.json` is
-also committed, and 46 of 72 direct dependencies resolve to different versions
-(for example `react` 19.2.7 vs 19.2.5, `ai` 6.0.323 vs 6.0.207, `tailwindcss`
-4.3.1 vs 4.2.4). Whatever Vercel installs from is not what was tested locally if
-it picks the npm one, and the npm path skips the release-age guard. I could not
-check the Vercel project's install command (the folder isn't linked).
-_Fix:_ delete `package-lock.json` and confirm Vercel's install command is
-`bun install --frozen-lockfile`.
+- `bun update` within the existing ranges, then `bun.lock` regenerated so
+  transitive packages moved too (React 19.3, TanStack Start 1.170, Vite 8.4,
+  `ai` 6.0.343, Tailwind 4.3, Prettier 3.10, among others). That alone took it
+  from 65 to 24.
+- `zod` 3 → 4. Only the two AI routes use it, and their schemas needed no
+  change; all 1,313 question ids still pass `z.string().uuid()`.
+- Overrides: `sharp` ^0.35.6 and `tar` ^8.1.3. Both come in only through
+  `kokoro-js` → `@huggingface/transformers` → `onnxruntime-node`/`sharp`, the
+  Node path that this app never runs (Kokoro runs in the browser, and Bun doesn't
+  run their install scripts). `tar` 8.1.4 is newer but less than a day old, so
+  the release-age guard holds it back.
+
+`bun audit` now reports no vulnerabilities (`bun-audit-after.txt`). Typecheck,
+lint, tests and the build pass. In the browser, every route returns the same
+status as before, a listening clip plays, the Progress charts render, and a
+writing submission passes the new validation (locally it then stops at the
+missing API key, as expected). Major upgrades are left for separate changes:
+ESLint 10, TypeScript 7, recharts 3, lucide-react 1, `@vitejs/plugin-react` 6,
+`eslint-plugin-react-hooks` 7, the Nitro RC.
+
+**M2. Two lockfiles that disagree.** **Fixed** (`0db0f8a`). `package-lock.json`
+was committed next to `bun.lock`, and 46 of 72 direct dependencies resolved to
+different versions (for example `react` 19.2.7 vs 19.2.5, `ai` 6.0.323 vs
+6.0.207). The npm path also skipped the 24-hour release-age guard in
+`bunfig.toml`. `package-lock.json` is gone, `.gitignore` keeps npm, yarn and
+pnpm lockfiles out, and `vercel.json` sets `installCommand` to
+`bun install --frozen-lockfile`, so a deploy installs exactly what was tested.
+`npm audit` needs a `package-lock.json`, so use `bun audit` from now on.
 
 **M3. Lint failed on `main`.** **Fixed** (`93aaf23`, `c632318`). 688 errors:
 687 Prettier formatting (mostly `src/lib/db-types.ts`, `src/routes/index.tsx`,
@@ -199,16 +213,19 @@ object URLs" and backing up "the database". It now says clips are files in
   changed, so it looks superseded, but its tree differs from `main`; check it
   before deleting.
 
-## Fixes made (branch `audit/health-2026-12-07`, not pushed)
+## Fixes made (branch `audit/health-2026-12-07`, PR #16)
 
 1. `56bc94f` fix(progress): count today's practice in the streak in France (H2)
 2. `93aaf23` chore(lint): skip the generated Kokoro runtime and fix a bare ternary (M3)
 3. `c632318` style: run Prettier on files that failed the lint check (M3)
 4. `c69c98d` docs(audio): drop the database and upload steps the static site no longer has (L9)
 5. This report and its evidence folder.
+6. `0db0f8a` chore(deps): use bun.lock only and install with Bun on Vercel (M2)
+7. `ce91207` chore(deps): update dependencies and clear all audit advisories (M1)
+8. `67db120` style: reformat for Prettier 3.10
 
-On the branch: typecheck passes, lint 0 errors, 16/16 tests, build passes, and
-the dashboard was rechecked in the browser.
+On the branch: typecheck passes, lint 0 errors, 16/16 tests, build passes,
+`bun audit` is clean, and the main flows were rechecked in the browser.
 
 ## Not covered
 
