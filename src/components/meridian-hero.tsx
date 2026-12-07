@@ -127,7 +127,8 @@ export function MeridianHero() {
           for (let s = 0; s <= N; s++) {
             const t = (s / N) * grow;
             const [x, y] = pt(i, t, time);
-            s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            if (s === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
           }
           ctx.stroke();
         }
