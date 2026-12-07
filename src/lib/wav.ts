@@ -39,7 +39,7 @@ function readWav(buffer: ArrayBuffer): Pcm {
   }
   let format: Uint8Array | undefined;
   let samples: Uint8Array | undefined;
-  for (let offset = 12; offset + 8 <= bytes.length; ) {
+  for (let offset = 12; offset + 8 <= bytes.length;) {
     const size = view.getUint32(offset + 4, true);
     const start = offset + 8;
     if (start + size > bytes.length) throw new Error("Kokoro returned truncated WAV audio.");

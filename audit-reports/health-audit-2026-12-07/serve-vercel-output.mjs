@@ -11,9 +11,18 @@ const { default: handler } = await import(
   pathToFileURL(join(root, ".vercel/output/functions/__server.func/index.mjs")).href
 );
 const types = {
-  ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
-  ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm",
-  ".mp3": "audio/mpeg", ".xml": "application/xml", ".txt": "text/plain", ".json": "application/json",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".wasm": "application/wasm",
+  ".mp3": "audio/mpeg",
+  ".xml": "application/xml",
+  ".txt": "text/plain",
+  ".json": "application/json",
 };
 
 http
@@ -24,7 +33,8 @@ http
         const file = join(staticDir, path);
         if ((await stat(file)).isFile()) {
           res.setHeader("Content-Type", types[extname(file)] || "application/octet-stream");
-          if (path.startsWith("/assets/")) res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          if (path.startsWith("/assets/"))
+            res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
           return res.end(await readFile(file));
         }
       } catch {}
