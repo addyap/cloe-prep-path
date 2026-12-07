@@ -1,0 +1,222 @@
+# CLOE Prep health audit — 7 December 2026
+
+Audited `main` at `6d55862` (merge of PR #14 `static-site`). Earlier reports in
+this folder were content (pedagogy) audits from August 2026, when the site still
+ran on Supabase. This one checks the build, the running app, deployment and
+dependencies, so nothing here repeats them.
+
+Evidence is in [`health-audit-2026-12-07/`](health-audit-2026-12-07/): command
+output (`*-main.txt` is `main` before any fix, `lint-branch.txt` is after) and
+browser screenshots.
+
+Fixes are on branch `audit/health-2026-12-07` (worktree
+`~/Documents/GitHub/wt-cloe-health-audit-2026-12-07`), four commits, not pushed.
+
+## Results at a glance
+
+| #   | Check                                         | Result                                                                                                                                                                                                                      | Evidence                                              |
+| --- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 1   | `bun install --frozen-lockfile`               | PASS                                                                                                                                                                                                                        | 197 packages, bun 1.3.14                              |
+| 2   | Typecheck `bunx tsc --noEmit`                 | PASS                                                                                                                                                                                                                        | `typecheck-main.txt` (exit 0)                         |
+| 3   | Lint `bun run lint`                           | **FAIL on main** (688 errors, 4 warnings) → PASS on branch (0 errors, 4 warnings)                                                                                                                                           | `lint-main.txt`, `lint-branch.txt`                    |
+| 4   | Tests `bun run test`                          | PASS, 13/13 on main; 16/16 on branch                                                                                                                                                                                        | `test-main.txt`                                       |
+| 5   | Production build `bun run build`              | PASS (Nitro `vercel` preset, 5 s)                                                                                                                                                                                           | `build-main.txt`                                      |
+| 6   | Lockfiles                                     | **FAIL**: `package-lock.json` has drifted from `bun.lock` (46 of 72 direct deps resolve to different versions)                                                                                                              | see M2                                                |
+| 7   | Every route, served from the production build | PASS: 8 public pages 200, 12 app routes 200, `/legal-notice` 301 → `/mentions-legales`, unknown path 404                                                                                                                    | table below                                           |
+| 8   | Main flows in the browser                     | PASS with one bug: onboarding → placement → dashboard, listening (recorded clip plays, answer, feedback), reading, grammar, word bank, writing, speaking, mock exam, progress, profile, pricing. **Streak bug** (H2, fixed) | screenshots                                           |
+| 9   | Console and network errors                    | PASS: only `/_vercel/insights/script.js` 404, which exists only on Vercel                                                                                                                                                   | —                                                     |
+| 10  | Listening audio files                         | PASS: 222 `audio_url`s, 0 missing files, 0 orphan files, 0 `tts:` placeholders, 0 listening items without audio                                                                                                             | —                                                     |
+| 11  | Mobile at 375 px                              | PASS: no horizontal overflow on any page checked; bottom tab bar on app pages                                                                                                                                               | `home-375px.jpg`, `dashboard-streak-before-375px.jpg` |
+| 12  | Supabase removal                              | PASS: no client, calls, env vars or `supabase/` folder remain; only comments, generated types and two `.gitignore` lines (L5)                                                                                               | —                                                     |
+| 13  | Kokoro TTS / shared player (PR #15)           | PASS: recorded clips play directly without loading the model; play cap counts down (2 → 1); feedback shows the script                                                                                                       | `listening-player-feedback.jpg`                       |
+| 14  | Footer credit and SEO link to thevitrine.fr   | PASS: footer "Website by The Vitrine" → `https://thevitrine.fr/en/`; bar "Websites" → `https://thevitrine.fr/en/#work`, both live                                                                                           | —                                                     |
+| 15  | Vercel headers (live site)                    | PASS: `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, HSTS, nonce CSP on HTML, 1-year immutable fonts and `/assets/*`                                                                              | curl below                                            |
+| 16  | SPA / SSR fallback                            | PASS: Nitro's `config.json` sends every non-file path to the server function, so every route renders server-side; no rewrites needed                                                                                        | —                                                     |
+| 17  | SEO basics                                    | PASS: public pages have own title, description, canonical, OG image, one `h1`; `robots.txt` blocks app routes and `/api/`; sitemap lists the 8 public pages                                                                 | —                                                     |
+| 18  | Accessibility basics                          | PASS with Low findings: no `img` without `alt`, skip link present, `lang="en"`; 2 contrast failures and 1 small tap target (L1, L2)                                                                                         | —                                                     |
+| 19  | Committed secrets                             | PASS: no keys or tokens in the tree or anywhere in git history; no `.env` tracked                                                                                                                                           | —                                                     |
+| 20  | `npm`/`bun audit`                             | **FAIL**: 65 advisories in `bun.lock` (1 critical, 46 high, 14 moderate, 4 low), almost all build/dev tooling                                                                                                               | `bun-audit.txt`, `npm-audit.txt`, see M1              |
+| 21  | Pricing rule                                  | PASS: no prices anywhere; pricing page says "Free during launch"                                                                                                                                                            | —                                                     |
+
+### Routes (production build, served locally)
+
+`/` `/pricing` `/faq` `/terms` `/privacy` `/refund-policy` `/mentions-legales`
+`/accessibility` → 200 with their own titles. `/dashboard` `/practice` and
+`/practice/{listening,reading,grammar-vocab,word-bank,writing,speaking}`
+`/mock-exam` `/progress` `/profile` `/onboarding` → 200. `/legal-notice` → 301.
+`/nope` → 404. `/sitemap.xml` `/robots.txt` `/og-image.jpg` `/favicon.svg` → 200.
+
+`vite preview` can't serve this build (it looks for `dist/server/server.js`,
+see L7), so the build in `.vercel/output` was served with
+[`serve-vercel-output.mjs`](health-audit-2026-12-07/serve-vercel-output.mjs):
+static files first, then the Vercel function, as Vercel routes them.
+
+### Live headers (`curl -sI https://cloe.antonyaddy.com/…`)
+
+```
+/                          200  cache-control: public, max-age=0, must-revalidate
+                                content-security-policy: default-src 'self'; script-src 'self' 'nonce-…' …
+                                x-frame-options: DENY · x-content-type-options: nosniff · strict-transport-security: max-age=63072000
+/fonts/inter-latin-ext.woff2 200 cache-control: public, max-age=31536000, immutable
+/audio/passage-….mp3       200  cache-control: public, max-age=0, must-revalidate   (L4)
+/kokoro-runtime/…jsep.wasm 200  cache-control: public, max-age=0, must-revalidate   21.6 MB (L4)
+/nope                      404
+```
+
+## Problems, by severity
+
+### High
+
+**H1. The AI marking endpoints are an open, unlimited OpenAI proxy.** Not fixed.
+`evaluateWriting` (`src/lib/writing-feedback.functions.ts`) and
+`POST /api/speaking/evaluate` need no sign-in (there are no accounts) and have
+no rate limit. The writing function also takes `prompt_text` from the browser,
+with no length cap, and puts it straight into the model prompt, so anyone can
+POST their own text and use the site's `OPENAI_API_KEY` for free; the speaking
+endpoint accepts 20 MB uploads for Whisper. Cost and key abuse, not data loss.
+_Fix:_ look the task up on the server from `question_id` (the questions JSON is
+already in the server bundle) and drop `prompt_text` from the input; cap
+`user_text` near the task's word limit; add a Vercel Firewall rate-limit rule
+on `/_serverFn/*` and `/api/speaking/*`; set a monthly spend cap on the OpenAI
+project. Worth asking before changing: it touches the server API.
+
+**H2. Streak showed 0 on the day a learner practised (France).** **Fixed**
+(`56bc94f`). `computeStreak` and the streak heatmap set _local_ midnight, then
+read the date with `toISOString()` (UTC). In France local midnight is 23:00 UTC
+the day before, so today's practice never counted: the dashboard said
+"0 days" while Progress said 1, the 7-Day Streak badge came a day late, and
+today's heatmap cell stayed empty. Now both step through UTC days, which is how
+activity is keyed. New test `tests/progress-stats.test.ts` pins
+`TZ=Europe/Paris`; it fails on `main` (expected 1, received 0) and passes on
+the branch. Checked in the browser: before `dashboard-streak-before-375px.jpg`
+(0 days), after `dashboard-streak-after.jpg` (1 day, "Mon 7 Dec · 1 min").
+
+### Medium
+
+**M1. 65 dependency advisories.** Not fixed. Mostly build and lint tooling
+(`cross-spawn` critical is Windows-only through ESLint; `vite`, `esbuild`,
+`postcss`, `nanoid`, `browserslist`, `tar`, `@babel/core`). `sharp` (high) comes
+in through `kokoro-js` → `@huggingface/transformers` and is not in the browser
+or server bundle. The ones that reach the running site: `seroval` (moderate,
+TanStack's SSR serializer), `zod` 3 (high, memory DoS on large constrained
+collections; the server inputs have no such collections), and
+`@ai-sdk/provider-utils` (low). _Fix:_ `bun update` within the current ranges,
+rerun the checks, then judge what is left; `zod` needs a move to v4 to clear
+the advisory.
+
+**M2. Two lockfiles that disagree.** Not fixed. `bun.lock` is the one the docs
+and `bunfig.toml` (24-hour release-age guard) use, but `package-lock.json` is
+also committed, and 46 of 72 direct dependencies resolve to different versions
+(for example `react` 19.2.7 vs 19.2.5, `ai` 6.0.323 vs 6.0.207, `tailwindcss`
+4.3.1 vs 4.2.4). Whatever Vercel installs from is not what was tested locally if
+it picks the npm one, and the npm path skips the release-age guard. I could not
+check the Vercel project's install command (the folder isn't linked).
+_Fix:_ delete `package-lock.json` and confirm Vercel's install command is
+`bun install --frozen-lockfile`.
+
+**M3. Lint failed on `main`.** **Fixed** (`93aaf23`, `c632318`). 688 errors:
+687 Prettier formatting (mostly `src/lib/db-types.ts`, `src/routes/index.tsx`,
+`src/routes/mentions-legales.tsx`), 90 of them in the git-ignored, generated
+`public/kokoro-runtime/*.mjs`, plus one bare `a ? f() : g()` statement in
+`meridian-hero.tsx`. ESLint now ignores `public/kokoro-runtime`, the ternary is
+an `if/else`, and Prettier 3.8.3 (from `bun.lock`) formatted 9 files. Now 0
+errors, 4 warnings (3 fast-refresh, 1 missing hook dependency in
+`practice.grammar-vocab.tsx:200`), left as they are.
+
+### Low
+
+**L1. Contrast.** Orange accent text on the dark teal card: "Start mock" on the
+dashboard, 1.96:1 at 14 px; active label in the mobile bottom bar, 2.51:1 at
+10 px. Everything else checked on `/`, `/practice`, `/dashboard` passes.
+_Fix:_ white or a much lighter accent on dark teal.
+
+**L2. Small tap target.** Dashboard "Edit" (daily goal) is 22×16 px. Footer and
+in-text links are 17 px tall (inline text links are exempt under WCAG 2.5.8,
+but addys-english-pro just raised its footer links to 44 px).
+_Fix:_ pad "Edit" to at least 24×24, ideally 44.
+
+**L3. App pages all use the home page's title.** `/dashboard`, `/practice/*`,
+`/progress` and the rest show "CLOE Prep — Pass CLOE with confidence". No SEO
+cost (they are disallowed in `robots.txt`), but screen-reader and tab users
+can't tell pages apart (WCAG 2.4.2). _Fix:_ a `head()` title per route.
+
+**L4. Fingerprinted audio is not cached long.** `/audio/*.mp3?v=…` (30 MB, 222
+files) and `/kokoro-runtime/*` (21.6 MB WASM) are served `max-age=0,
+must-revalidate`. The `?v=` fingerprint changes on every re-record, so they are
+safe to cache. _Fix:_ add `vercel.json` headers for `/audio/(.*)` (1 year,
+immutable) and `/kokoro-runtime/(.*)` (a day or a week, since the file name
+has no hash). The build also ships a second, hashed copy of the same WASM in
+`/assets/` that the worker doesn't load.
+
+**L5. Dead code and unused dependencies.** No direct imports for about 25
+packages, mostly shadcn leftovers: `@hookform/resolvers`, `react-hook-form`,
+`cmdk`, `date-fns`, `embla-carousel-react`, `input-otp`, `react-day-picker`,
+`react-resizable-panels`, `vaul`, and 16 `@radix-ui/*` (accordion, alert-dialog,
+aspect-ratio, avatar, checkbox, collapsible, context-menu, dropdown-menu,
+hover-card, menubar, navigation-menu, popover, progress, scroll-area, slider,
+toggle-group). Unused UI files: `src/components/ui/{separator,sheet,tabs,tooltip}.tsx`.
+`src/lib/db-types.ts` is still the Supabase-generated schema
+(`__InternalSupabase`); `.gitignore` still has two Supabase entries.
+_Fix:_ remove them in one clean-up PR, then rebuild and retest.
+
+**L6. Readiness says "You're ready — consider booking the exam" after the
+placement test alone.** With target B2 and a B2 placement estimate, Progress
+showed 100% readiness after one (wrong) practice answer. A product decision,
+not a code bug: perhaps require a minimum number of attempts first.
+
+**L7. `npm run preview` doesn't work.** `vite preview` looks for
+`dist/server/server.js`, but the Nitro build writes `.vercel/output`.
+_Fix:_ drop the script, or point it at a small server like the one in the
+evidence folder.
+
+**L8. Small things.** Vite 8 now resolves tsconfig paths itself, so
+`vite-tsconfig-paths` can go (`resolve.tsconfigPaths: true`). Node prints a
+`module.register()` deprecation during build. `package.json` is still named
+`tanstack_start_ts`. On mobile the hero headline fades in about 2 s after load,
+which can delay LCP. The sitemap has no `<lastmod>`.
+
+**L9. Docs still described Supabase storage.** **Fixed** (`c69c98d`). `docs/kokoro-audio.md` mentioned "uploaded recordings", "storage
+object URLs" and backing up "the database". It now says clips are files in
+`public/audio/` restored through git.
+
+## Housekeeping (reported only, nothing deleted)
+
+- **Worktree `~/Documents/GitHub/wt-cloe-prep-path-audit`**: on
+  `feat/csp-nonce` at `1d6af5b`, clean, in sync with its remote, and that
+  branch is merged into `main`. It takes 368 MB (mostly `node_modules`). Safe to
+  remove with `git worktree remove ../wt-cloe-prep-path-audit` from the main
+  checkout.
+- **New worktree from this audit**: `~/Documents/GitHub/wt-cloe-health-audit-2026-12-07`
+  on `audit/health-2026-12-07`. Remove it after the branch is merged or dropped.
+- **Local branches merged into `main`**: `feat/csp-nonce`, `fix/csp-a11y-audit`,
+  `shared-shell`, `static-site`.
+- **Remote branches merged into `main`** (10): `antony-addy-bar`,
+  `content/free-during-launch`, `design/aa-bar-prominent`,
+  `feat/canonical-identity-jsonld`, `feat/csp-nonce`, `feat/hero-meridian`,
+  `fix/csp-a11y-audit`, `i18n/aa-bar-labels`, `logo-in-bar`, `static-site`.
+- **Not merged**: `origin/codex/kokoro-browser-audio` (1 commit, 6 Nov). Its
+  subject matches PR #15 (`e118c7b`), which was squash-merged and then
+  changed, so it looks superseded, but its tree differs from `main`; check it
+  before deleting.
+
+## Fixes made (branch `audit/health-2026-12-07`, not pushed)
+
+1. `56bc94f` fix(progress): count today's practice in the streak in France (H2)
+2. `93aaf23` chore(lint): skip the generated Kokoro runtime and fix a bare ternary (M3)
+3. `c632318` style: run Prettier on files that failed the lint check (M3)
+4. `c69c98d` docs(audio): drop the database and upload steps the static site no longer has (L9)
+5. This report and its evidence folder.
+
+On the branch: typecheck passes, lint 0 errors, 16/16 tests, build passes, and
+the dashboard was rechecked in the browser.
+
+## Not covered
+
+- Live AI marking: no `OPENAI_API_KEY` locally, so writing and speaking were
+  checked only to the point of a graceful error ("Couldn't evaluate your
+  response. Please try again.", `writing-no-api-key.jpg`).
+- Browser Kokoro generation (model download): every listening item has a
+  recorded clip, so the fallback was not triggered in the click-through; unit
+  tests cover it.
+- Vercel project settings and environment variables (folder not linked).
+- A full mock exam run to the end, and microphone recording.
