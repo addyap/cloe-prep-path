@@ -9,6 +9,7 @@ import { ReportIssueDialog } from "@/components/report-issue-dialog";
 import { cn, shuffle, splitBlanks, gradeAnswer } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/word-bank")({
+  head: () => ({ meta: [{ title: "Word bank practice — CLOE Prep" }] }),
   component: WordBankPractice,
   errorComponent: PracticeRouteError,
 });

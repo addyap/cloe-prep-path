@@ -23,6 +23,7 @@ import {
 import { Flame, Clock, Target, TrendingUp, ArrowRight } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/progress")({
+  head: () => ({ meta: [{ title: "Progress — CLOE Prep" }] }),
   component: ProgressPage,
 });
 

@@ -24,6 +24,7 @@ import { evaluateWriting, type WritingFeedback } from "@/lib/writing-feedback.fu
 import { saveWritingAttempt } from "@/lib/attempts";
 
 export const Route = createFileRoute("/_authenticated/practice/writing")({
+  head: () => ({ meta: [{ title: "Writing practice — CLOE Prep" }] }),
   component: WritingPractice,
   errorComponent: PracticeRouteError,
 });

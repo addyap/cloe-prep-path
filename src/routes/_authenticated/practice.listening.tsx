@@ -21,6 +21,7 @@ import { useListeningAudio } from "@/hooks/use-listening-audio";
 import { cn, extractSpokenScript, shuffle } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/listening")({
+  head: () => ({ meta: [{ title: "Listening practice — CLOE Prep" }] }),
   component: ListeningPractice,
   errorComponent: PracticeRouteError,
 });

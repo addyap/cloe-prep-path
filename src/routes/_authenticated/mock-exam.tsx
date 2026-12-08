@@ -32,6 +32,7 @@ import { ProFreeBadge } from "@/components/pro-free-badge";
 import { cn, extractSpokenScript, formatTime, gradeAnswer, shuffle } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/mock-exam")({
+  head: () => ({ meta: [{ title: "Mock exam — CLOE Prep" }] }),
   component: MockExamPage,
   errorComponent: PracticeRouteError,
 });

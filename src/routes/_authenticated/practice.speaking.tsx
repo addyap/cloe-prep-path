@@ -22,6 +22,7 @@ import { ProFreeBadge } from "@/components/pro-free-badge";
 import { cn, formatTime } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/speaking")({
+  head: () => ({ meta: [{ title: "Speaking practice — CLOE Prep" }] }),
   component: SpeakingPractice,
   errorComponent: PracticeRouteError,
 });

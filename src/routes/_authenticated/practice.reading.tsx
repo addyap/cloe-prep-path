@@ -10,6 +10,7 @@ import { ReportIssueDialog } from "@/components/report-issue-dialog";
 import { cn, formatTime, shuffle } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/reading")({
+  head: () => ({ meta: [{ title: "Reading practice — CLOE Prep" }] }),
   component: ReadingPractice,
   errorComponent: PracticeRouteError,
 });

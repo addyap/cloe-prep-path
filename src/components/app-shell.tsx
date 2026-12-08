@@ -80,7 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to={item.to}
                 className={cn(
                   "flex flex-col items-center justify-center py-2 gap-0.5 text-[10px] font-medium",
-                  active ? "text-accent" : "text-sidebar-foreground/70",
+                  active ? "text-accent-on-dark" : "text-sidebar-foreground/70",
                 )}
               >
                 <item.icon className="h-5 w-5" />

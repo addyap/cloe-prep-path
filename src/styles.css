@@ -48,6 +48,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-on-dark: var(--accent-on-dark);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -91,6 +92,9 @@
   /* Warm coral — darkened from 0.67 to 0.56 for WCAG AA contrast (≥4.5:1 on white) */
   --accent: oklch(0.56 0.17 45);
   --accent-foreground: oklch(0.99 0.005 90);
+  /* Coral text on the deep teal (primary card, sidebar, mobile tab bar):
+     5.1:1 on primary, 6.5:1 on sidebar. Plain --accent is under 2.5:1 there. */
+  --accent-on-dark: oklch(0.8 0.12 58);
 
   --destructive: oklch(0.58 0.22 27);
   --destructive-foreground: oklch(0.99 0.005 90);
@@ -127,6 +131,7 @@
   --muted-foreground: oklch(0.7 0.02 215);
   --accent: oklch(0.67 0.18 45);
   --accent-foreground: oklch(0.99 0.005 90);
+  --accent-on-dark: oklch(0.92 0.06 65);
   --destructive: oklch(0.65 0.2 27);
   --destructive-foreground: oklch(0.99 0.005 90);
   --success: oklch(0.65 0.13 155);
@@ -290,10 +295,16 @@
   height: 56px;
   padding: 0 24px 4px;
   background:
-    linear-gradient(90deg, #ba3a2f 0 33.33%, #f6a463 33.33% 66.66%, #5b3b9c 66.66%) left bottom / 100% 4px no-repeat,
+    linear-gradient(90deg, #ba3a2f 0 33.33%, #f6a463 33.33% 66.66%, #5b3b9c 66.66%) left bottom /
+      100% 4px no-repeat,
     #111731;
   color: #fff;
-  font: 500 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font:
+    500 15px/1 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
   letter-spacing: 0;
   text-transform: none;
 }
