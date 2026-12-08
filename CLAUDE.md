@@ -19,7 +19,7 @@ Listening audio is recorded ahead of time with Kokoro (free, runs locally), Brit
 
 There is no AI service and no API key. Writing and speaking answers are marked in the learner's browser:
 
-- **Speaking** recordings are transcribed on the device by Whisper (`onnx-community/whisper-base.en`, transformers.js) in `src/workers/whisper.worker.ts`, driven by `src/lib/whisper-browser.ts`. The model (about 77 MB) downloads from Hugging Face on first use and is then cached; the recording is never uploaded. It reuses Kokoro's self-hosted ONNX runtime in `public/kokoro-runtime/`, so keep `@huggingface/transformers` at the version kokoro-js uses.
+- **Speaking** recordings are transcribed on the device by Whisper (`onnx-community/whisper-small.en`, transformers.js) in `src/workers/whisper.worker.ts`, driven by `src/lib/whisper-browser.ts`. The model (about 250 MB) downloads from Hugging Face on first use and is then cached; the recording is never uploaded. It reuses Kokoro's self-hosted ONNX runtime in `public/kokoro-runtime/`, so keep `@huggingface/transformers` at the version kokoro-js uses.
 - **Marking** is rule-based checks in `src/lib/auto-feedback.ts` (length, task keywords, email layout, paragraphs, linking words, sentences, vocabulary range, repetition, tone, common French-speaker mistakes; for speaking also time, pace and hesitations). It gives a checklist, a "checks passed" percentage and tips. It does not estimate a CEFR level: the attempt is saved at the task's level (`src/lib/attempts.ts`), and the mock exam's level comes from its adaptive written part only. Add mistakes to `COMMON_ERRORS` and cover new checks in `tests/auto-feedback.test.ts`.
 - Kokoro is text-to-speech only; it can't transcribe or mark.
 

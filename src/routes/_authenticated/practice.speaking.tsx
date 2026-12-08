@@ -551,7 +551,7 @@ function PhaseRecorder({
       {!submitting && blob && !result && (
         <p className="mt-3 text-xs text-muted-foreground">
           Your recording is transcribed on this device and never uploaded. The first time, the
-          speech-recognition model (about 77 MB) is downloaded and then kept by your browser.
+          speech-recognition model (about 250 MB) is downloaded and then kept by your browser.
         </p>
       )}
 

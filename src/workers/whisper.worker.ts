@@ -31,7 +31,7 @@ self.onmessage = async (event: MessageEvent<{ id: number; audio: Float32Array }>
       throw error;
     });
     const asr = await model;
-    progress("Transcribing your answer…");
+    progress("Transcribing your answer on this device. This can take a minute or two…");
     const result = await asr(audio, { chunk_length_s: 30, stride_length_s: 5 });
     const raw = Array.isArray(result) ? result.map((r) => r.text).join(" ") : result.text;
     // Whisper marks silence and noises as [BLANK_AUDIO], (coughs)…: not speech.
