@@ -1,6 +1,6 @@
 /**
  * Speech to text in the learner's browser with Whisper (transformers.js).
- * The recording never leaves the device; the model (about 77 MB) is
+ * The recording never leaves the device; the model (about 250 MB) is
  * downloaded from Hugging Face on first use and then cached by the browser.
  */
 import { checkSpeaking, type Level, type Marked } from "./auto-feedback";
@@ -60,7 +60,9 @@ export async function transcribeRecording(
       };
       const timer = setTimeout(
         () => finish(new Error("Transcription took too long. Please try again.")),
-        300_000,
+        // whisper-small takes about 90 s for a 2.5-minute answer on a recent
+        // laptop; slower phones can take several times longer.
+        600_000,
       );
       activeWorker.onmessage = (event) => {
         if (event.data.id !== id) return;

@@ -32,4 +32,4 @@ export function needsKokoroAudio(url: string | null | undefined): boolean {
 }
 
 /** In-browser speech recognition for speaking answers (see whisper-browser.ts). */
-export const WHISPER_MODEL = "onnx-community/whisper-base.en";
+export const WHISPER_MODEL = "onnx-community/whisper-small.en";
