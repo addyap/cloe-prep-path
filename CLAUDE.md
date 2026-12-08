@@ -19,6 +19,8 @@ Listening audio is recorded ahead of time with Kokoro (free, runs locally), Brit
 
 Writing feedback (`src/lib/writing-feedback.functions.ts`) and speaking evaluation (`src/routes/api/speaking/evaluate.ts`) are server functions that call OpenAI with `OPENAI_API_KEY` (a Vercel environment variable). They only mark the answer; the browser saves the attempt (`src/lib/attempts.ts`). They need no sign-in, as before (learners were anonymous then too).
 
+Because there is no sign-in, `src/lib/ai-guard.server.ts` keeps them from being an open OpenAI proxy: the task text and level are looked up from `questions.json` by `question_id` (never taken from the request), learner text and recordings are size-capped, and each IP gets 20 evaluations per 10 minutes. That limit is in memory, per server instance, so also keep a Vercel Firewall rate-limit rule and an OpenAI spend cap.
+
 ## Commands
 
 - `npm run dev`, `npm run build`, `npm run lint`

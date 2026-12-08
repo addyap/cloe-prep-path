@@ -19,7 +19,7 @@ Fixes are on branch `audit/health-2026-12-07` (worktree
 | 1   | `bun install --frozen-lockfile`               | PASS                                                                                                                                                                                                                        | 197 packages, bun 1.3.14                                |
 | 2   | Typecheck `bunx tsc --noEmit`                 | PASS                                                                                                                                                                                                                        | `typecheck-main.txt` (exit 0)                           |
 | 3   | Lint `bun run lint`                           | **FAIL on main** (688 errors, 4 warnings) → PASS on branch (0 errors, 4 warnings)                                                                                                                                           | `lint-main.txt`, `lint-branch.txt`                      |
-| 4   | Tests `bun run test`                          | PASS, 13/13 on main; 16/16 on branch                                                                                                                                                                                        | `test-main.txt`                                         |
+| 4   | Tests `bun run test`                          | PASS, 13/13 on main; 20/20 on branch                                                                                                                                                                                        | `test-main.txt`                                         |
 | 5   | Production build `bun run build`              | PASS (Nitro `vercel` preset, 5 s)                                                                                                                                                                                           | `build-main.txt`                                        |
 | 6   | Lockfiles                                     | **FAIL on main** (46 of 72 direct deps differ between `package-lock.json` and `bun.lock`) → **fixed**: `bun.lock` only, Vercel installs with Bun                                                                            | see M2                                                  |
 | 7   | Every route, served from the production build | PASS: 8 public pages 200, 12 app routes 200, `/legal-notice` 301 → `/mentions-legales`, unknown path 404                                                                                                                    | table below                                             |
@@ -67,18 +67,40 @@ static files first, then the Vercel function, as Vercel routes them.
 
 ### High
 
-**H1. The AI marking endpoints are an open, unlimited OpenAI proxy.** Not fixed.
+**H1. The AI marking endpoints were an open, unlimited OpenAI proxy.**
+**Fixed in code** (`875cd75`), with two dashboard steps left for you.
 `evaluateWriting` (`src/lib/writing-feedback.functions.ts`) and
-`POST /api/speaking/evaluate` need no sign-in (there are no accounts) and have
-no rate limit. The writing function also takes `prompt_text` from the browser,
-with no length cap, and puts it straight into the model prompt, so anyone can
-POST their own text and use the site's `OPENAI_API_KEY` for free; the speaking
-endpoint accepts 20 MB uploads for Whisper. Cost and key abuse, not data loss.
-_Fix:_ look the task up on the server from `question_id` (the questions JSON is
-already in the server bundle) and drop `prompt_text` from the input; cap
-`user_text` near the task's word limit; add a Vercel Firewall rate-limit rule
-on `/_serverFn/*` and `/api/speaking/*`; set a monthly spend cap on the OpenAI
-project. Worth asking before changing: it touches the server API.
+`POST /api/speaking/evaluate` need no sign-in (there are no accounts) and had
+no rate limit. Both took the task text from the browser, and the writing
+function put it straight into the model prompt, with no length cap, so anyone
+could POST their own text and use the site's `OPENAI_API_KEY` for free. The
+speaking endpoint accepted 20 MB uploads for transcription. The risk was cost and
+key abuse, not data loss.
+
+Now `src/lib/ai-guard.server.ts`:
+
+- looks the task text and level up in `questions.json` by `question_id`, so a
+  request can only get one of the bank's 72 writing or 108 speaking tasks
+  marked; the browser no longer sends `prompt_text`;
+- caps writing at 4,000 characters (the longest task asks for 250 words; the
+  textarea enforces it too) and recordings at 8 MB (answers stop at 150 s),
+  checked from `Content-Length` before the upload is parsed;
+- allows each IP 20 evaluations per 10 minutes, then answers 429 (speaking,
+  with `Retry-After: 600`) or `RATE_LIMIT` (writing), and the learner sees "Too
+  many evaluations in a short time…".
+
+Checked against the production build with curl: an unknown id, or a reading
+question's id, is refused (`UNKNOWN_TASK` / 400); 4,100 characters is refused;
+a 9 MB upload gets 413; one IP's 21st request is refused while another IP still
+gets through. In the browser, a real writing submission still goes through
+(locally it then stops at the missing API key). `tests/ai-guard.test.ts` covers
+task lookup, the limit window and IP detection.
+
+**Still to do in dashboards (only you can):** the limit is kept in memory per
+server instance, so a caller spread across many instances gets more. Add a
+Vercel Firewall rate-limit rule on `/_serverFn/*` and `/api/speaking/*` (for
+example 30 requests per 10 minutes per IP), and set a monthly budget on the
+OpenAI project behind `OPENAI_API_KEY`.
 
 **H2. Streak showed 0 on the day a learner practised (France).** **Fixed**
 (`56bc94f`). `computeStreak` and the streak heatmap set _local_ midnight, then
@@ -223,8 +245,9 @@ object URLs" and backing up "the database". It now says clips are files in
 6. `0db0f8a` chore(deps): use bun.lock only and install with Bun on Vercel (M2)
 7. `ce91207` chore(deps): update dependencies and clear all audit advisories (M1)
 8. `67db120` style: reformat for Prettier 3.10
+9. `875cd75` fix(ai): stop the marking endpoints being an open OpenAI proxy (H1)
 
-On the branch: typecheck passes, lint 0 errors, 16/16 tests, build passes,
+On the branch: typecheck passes, lint 0 errors, 20/20 tests, build passes,
 `bun audit` is clean, and the main flows were rechecked in the browser.
 
 ## Not covered
