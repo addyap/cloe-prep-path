@@ -1,7 +1,6 @@
 import { defineConfig } from "vite";
 import { readFile } from "node:fs/promises";
 import tailwindcss from "@tailwindcss/vite";
-import tsConfigPaths from "vite-tsconfig-paths";
 import viteReact from "@vitejs/plugin-react";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 
@@ -34,7 +33,6 @@ export default defineConfig(async ({ command }) => {
       },
     },
     tailwindcss(),
-    tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tanstackStart({
       // TanStack Start's bundled server entry is redirected to src/server.ts (our SSR error wrapper).
       server: { entry: "server" },
@@ -55,6 +53,7 @@ export default defineConfig(async ({ command }) => {
   return {
     worker: { format: "es" as const },
     resolve: {
+      tsconfigPaths: true,
       dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime"],
     },
     server: { host: "::", port: 8080 },

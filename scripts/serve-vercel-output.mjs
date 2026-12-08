@@ -1,11 +1,14 @@
-// Serves a Nitro `vercel` build output locally: static files first, then the server function.
+// `npm run preview`: serves the production build in .vercel/output the way
+// Vercel routes it (static files first, then the server function).
+// `vite preview` can't, because the Nitro build doesn't write dist/.
+// Usage: node scripts/serve-vercel-output.mjs [projectDir] [port]
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const root = process.argv[2];
-const port = Number(process.argv[3] || 4317);
+const root = process.argv[2] || process.cwd();
+const port = Number(process.argv[3] || process.env.PORT || 4173);
 const staticDir = join(root, ".vercel/output/static");
 const { default: handler } = await import(
   pathToFileURL(join(root, ".vercel/output/functions/__server.func/index.mjs")).href

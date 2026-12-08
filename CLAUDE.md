@@ -23,5 +23,6 @@ Because there is no sign-in, `src/lib/ai-guard.server.ts` keeps them from being 
 
 ## Commands
 
-- `npm run dev`, `npm run build`, `npm run lint`
+- `npm run dev`, `npm run build`, `npm run lint`, `npm run test`
+- `npm run preview` serves the last production build on port 4173 (`vite preview` can't: the Nitro build writes `.vercel/output`)
 - `npm run audio:setup` once, then `npm run audio` to record listening audio
