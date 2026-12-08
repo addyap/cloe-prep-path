@@ -19,7 +19,7 @@ const FAQS: Array<{ q: string; a: React.ReactNode; plainAnswer: string }> = [
     a: (
       <>
         Everything is free during launch, including writing practice, the speaking simulator, full
-        mock exams, and AI-generated feedback — there's nothing to pay for. See{" "}
+        mock exams, and instant feedback — there's nothing to pay for. See{" "}
         <Link to="/pricing" className="underline">
           Pricing
         </Link>
@@ -27,13 +27,13 @@ const FAQS: Array<{ q: string; a: React.ReactNode; plainAnswer: string }> = [
       </>
     ),
     plainAnswer:
-      "Everything is free during launch, including writing practice, the speaking simulator, full mock exams, and AI-generated feedback — there's nothing to pay for.",
+      "Everything is free during launch, including writing practice, the speaking simulator, full mock exams, and instant feedback — there's nothing to pay for.",
   },
   {
-    q: "How does the AI feedback work?",
-    a: "When you submit a writing task or a speaking recording, it's sent to an AI model that grades it against the CEFR scale (A1–C2) and gives you a score, strengths, and concrete suggestions — the same way a human examiner would evaluate it, though it's not a certified assessment.",
+    q: "How does the writing and speaking feedback work?",
+    a: "Your answer is checked on your own device — nothing is uploaded. Speaking recordings are first turned into text by a speech-recognition model that runs in your browser. Automatic checks then look at length, how well you covered the task, linking words, vocabulary range, common mistakes made by French speakers and, for speaking, your pace and speaking time. You get a checklist, a percentage of checks passed and tips. It isn't an examiner's mark and doesn't give a CEFR level.",
     plainAnswer:
-      "When you submit a writing task or a speaking recording, it's sent to an AI model that grades it against the CEFR scale (A1-C2) and gives you a score, strengths, and concrete suggestions. It's not a certified assessment.",
+      "Your answer is checked on your own device and nothing is uploaded. Speaking recordings are turned into text in your browser, then automatic checks look at length, task coverage, linking words, vocabulary, common mistakes and, for speaking, pace and time. You get a checklist, a score and tips. It isn't an examiner's mark and doesn't give a CEFR level.",
   },
   {
     q: "Will I have to pay eventually?",
@@ -45,9 +45,9 @@ const FAQS: Array<{ q: string; a: React.ReactNode; plainAnswer: string }> = [
     q: "Is my data safe?",
     a: (
       <>
-        Yes — we only share what's needed with the providers that run the service (database hosting,
-        AI grading, payments), we never sell your data, and you can request deletion at any time.
-        Full details in our{" "}
+        Yes — we only share what's needed with the providers that run the service (hosting and
+        payments), we never sell your data, and you can request deletion at any time. Full details
+        in our{" "}
         <Link to="/privacy" className="underline">
           Privacy Policy
         </Link>
@@ -55,7 +55,7 @@ const FAQS: Array<{ q: string; a: React.ReactNode; plainAnswer: string }> = [
       </>
     ),
     plainAnswer:
-      "Yes — we only share what's needed with the providers that run the service (database hosting, AI grading, payments), we never sell your data, and you can request deletion at any time.",
+      "Yes — we only share what's needed with the providers that run the service (hosting and payments), we never sell your data, and you can request deletion at any time.",
   },
   {
     q: "What CEFR levels does CLOE Prep cover?",
@@ -70,7 +70,7 @@ export const Route = createFileRoute("/faq")({
       { title: "FAQ — CLOE Prep" },
       {
         name: "description",
-        content: "Common questions about CLOE Prep — pricing, accounts, AI feedback, and data.",
+        content: "Common questions about CLOE Prep — pricing, accounts, feedback, and data.",
       },
       { property: "og:url", content: "https://cloe.antonyaddy.com/faq" },
       {

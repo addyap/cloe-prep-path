@@ -12,9 +12,9 @@ preset. The `prebuild` script copies the installed ONNX runtime into
 in the static deployment. The worker loads only when speech generation is
 needed. Model weights and voices download from Hugging Face on first use.
 
-The site has no database (see CLAUDE.md). Keep `OPENAI_API_KEY` for writing
-feedback and speaking transcription and feedback. No other environment
-variables are required.
+The site has no database and needs no environment variables (see CLAUDE.md).
+The same runtime also serves the in-browser Whisper model that transcribes
+speaking answers.
 
 The security policy permits WebAssembly compilation and model downloads from
 Hugging Face. Executable runtime modules are served from the application's own

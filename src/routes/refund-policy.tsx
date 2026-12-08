@@ -43,7 +43,7 @@ function RefundPolicyPage() {
             substantial use of Pro-only features in that time, we'll refund that payment in full.
           </p>
           <p className="mt-2">
-            By starting to use Pro features (AI writing/speaking feedback, mock exams) right after
+            By starting to use Pro features (writing/speaking feedback, mock exams) right after
             subscribing, you're asking us to begin the service immediately — under EU consumer law
             this may mean the withdrawal right no longer applies once the service has been fully
             used. We'll always assess refund requests fairly rather than relying on a technicality.

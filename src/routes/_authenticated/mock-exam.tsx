@@ -25,6 +25,8 @@ import {
 import { useListeningAudio } from "@/hooks/use-listening-audio";
 import { db } from "@/lib/local-db";
 import { saveSpeakingAttempt } from "@/lib/attempts";
+import type { AutoFeedback } from "@/lib/auto-feedback";
+import { markRecording } from "@/lib/whisper-browser";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { PracticeErrorState, PracticeRouteError } from "@/components/practice-error";
@@ -99,18 +101,11 @@ const PHASE_META: Record<Phase, { title: string; seconds: number }> = {
   discussion: { title: "Phase 3 · Discussion", seconds: 150 },
 };
 
-type SpeakingFeedback = {
-  estimated_level: Level;
-  scores: { fluency: number; range: number; accuracy: number; interaction: number };
-  comments: { fluency: string; range: string; accuracy: string; interaction: string };
-  tips: string[];
-  summary: string;
-};
 type OralResult = {
   phase: Phase;
   prompt: Question;
   transcript: string;
-  feedback: SpeakingFeedback;
+  feedback: AutoFeedback;
   overall: number;
 };
 
@@ -345,8 +340,8 @@ function Intro({
             </div>
             <div className="mt-2 font-semibold">3 phases · ~10 min</div>
             <p className="text-sm text-muted-foreground mt-1">
-              Interview, role-play and discussion. Spoken responses are transcribed and scored by
-              AI.
+              Interview, role-play and discussion. Your answers are transcribed on your device and
+              checked automatically (time, pace, task coverage, common mistakes).
             </p>
           </div>
         </div>
@@ -756,13 +751,7 @@ function OralRunner({
             Phase {idx + 1} of {ORAL_PHASES.length}
           </div>
         </div>
-        <OralPhase
-          key={phase}
-          phase={phase}
-          prompt={prompt}
-          targetLevel={targetLevel}
-          onSubmitted={onPhaseDone}
-        />
+        <OralPhase key={phase} phase={phase} prompt={prompt} onSubmitted={onPhaseDone} />
       </div>
     </AppShell>
   );
@@ -771,12 +760,10 @@ function OralRunner({
 function OralPhase({
   phase,
   prompt,
-  targetLevel,
   onSubmitted,
 }: {
   phase: Phase;
   prompt: Question;
-  targetLevel: Level;
   onSubmitted: (r: OralResult) => void;
 }) {
   const meta = PHASE_META[phase];
@@ -784,6 +771,7 @@ function OralPhase({
   const [blob, setBlob] = useState<Blob | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -852,24 +840,7 @@ function OralPhase({
     setSubmitting(true);
     setError(null);
     try {
-      const form = new FormData();
-      form.append("audio", blob, `recording.${blob.type.includes("mp4") ? "mp4" : "webm"}`);
-      form.append("question_id", prompt.id);
-      form.append("target_level", targetLevel);
-      form.append("phase", phase);
-      const res = await fetch("/api/speaking/evaluate", {
-        method: "POST",
-        body: form,
-      });
-      if (!res.ok) {
-        const j = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(j.error ?? `Failed (${res.status})`);
-      }
-      const data = (await res.json()) as {
-        transcript: string;
-        feedback: SpeakingFeedback;
-        overall: number;
-      };
+      const data = await markRecording(blob, prompt, meta.seconds, setStatus);
       await saveSpeakingAttempt(prompt.id, data, phase);
       onSubmitted({
         phase,
@@ -882,6 +853,7 @@ function OralPhase({
       setError((e as Error).message);
     } finally {
       setSubmitting(false);
+      setStatus(null);
     }
   }
 
@@ -935,7 +907,7 @@ function OralPhase({
           >
             {submitting ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Scoring…
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Checking…
               </>
             ) : (
               <>
@@ -945,6 +917,12 @@ function OralPhase({
           </Button>
         )}
       </div>
+
+      {submitting && status && (
+        <p className="mt-3 text-sm text-muted-foreground" role="status">
+          {status}
+        </p>
+      )}
 
       {error && (
         <div className="mt-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3 flex gap-2">
@@ -993,11 +971,9 @@ function buildSummary(written: Answered[], oral: OralResult[]) {
       : 0,
     speaking: oral.length ? Math.round(oral.reduce((s, r) => s + r.overall, 0) / oral.length) : 0,
   };
-  const oralLevelAvg = oral.length
-    ? oral.reduce((s, r) => s + LEVEL_TO_NUM[r.feedback.estimated_level], 0) / oral.length
-    : writtenTheta;
-  const overall = (writtenTheta + oralLevelAvg) / 2;
-  const overall_level = NUM_TO_LEVEL(overall);
+  // The oral part is checked automatically and gives no CEFR level, so the
+  // level comes from the adaptive written part alone.
+  const overall_level = NUM_TO_LEVEL(writtenTheta);
 
   // Weakest skill
   const skillList = [
@@ -1012,7 +988,6 @@ function buildSummary(written: Answered[], oral: OralResult[]) {
   return {
     overall_level,
     written_theta: writtenTheta,
-    oral_avg: oralLevelAvg,
     skills,
     weakest,
     answered: written.length,
@@ -1105,8 +1080,8 @@ function Results({
               Focus on <strong>{summary.weakest}</strong> before booking the real exam.
             </div>
             <div className="mt-4 text-xs text-muted-foreground">
-              Written estimate: {NUM_TO_LEVEL(summary.written_theta)} · Oral estimate:{" "}
-              {NUM_TO_LEVEL(summary.oral_avg)}
+              The level comes from Part 1. Part 2 is checked automatically and shows as the Speaking
+              score; it doesn't change the level.
             </div>
           </div>
         </div>
@@ -1121,9 +1096,7 @@ function Results({
               <div key={i} className="rounded-xl border border-border p-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-accent font-semibold">{PHASE_META[r.phase].title}</span>
-                  <span className="font-mono">
-                    {r.overall}% · {r.feedback.estimated_level}
-                  </span>
+                  <span className="font-mono">{r.overall}% checks passed</span>
                 </div>
                 <p className="mt-1 text-sm">{r.feedback.summary}</p>
               </div>

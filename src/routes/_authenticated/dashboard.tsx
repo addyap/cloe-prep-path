@@ -60,7 +60,7 @@ const SKILLS: { slug: SkillSlug; title: string; icon: typeof Headphones; desc: s
     slug: "writing",
     title: "Writing",
     icon: Pencil,
-    desc: "Write clear professional emails and get AI feedback.",
+    desc: "Write clear professional emails and get instant feedback.",
   },
   {
     slug: "speaking",

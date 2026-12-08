@@ -32,7 +32,6 @@ import { Route as AuthenticatedPracticeReadingRouteImport } from './routes/_auth
 import { Route as AuthenticatedPracticeSpeakingRouteImport } from './routes/_authenticated/practice.speaking'
 import { Route as AuthenticatedPracticeWordBankRouteImport } from './routes/_authenticated/practice.word-bank'
 import { Route as AuthenticatedPracticeWritingRouteImport } from './routes/_authenticated/practice.writing'
-import { Route as ApiSpeakingEvaluateRouteImport } from './routes/api/speaking/evaluate'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -155,11 +154,6 @@ const AuthenticatedPracticeWritingRoute =
     path: '/writing',
     getParentRoute: () => AuthenticatedPracticeRoute,
   } as any)
-const ApiSpeakingEvaluateRoute = ApiSpeakingEvaluateRouteImport.update({
-  id: '/api/speaking/evaluate',
-  path: '/api/speaking/evaluate',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -183,7 +177,6 @@ export interface FileRoutesByFullPath {
   '/practice/speaking': typeof AuthenticatedPracticeSpeakingRoute
   '/practice/word-bank': typeof AuthenticatedPracticeWordBankRoute
   '/practice/writing': typeof AuthenticatedPracticeWritingRoute
-  '/api/speaking/evaluate': typeof ApiSpeakingEvaluateRoute
   '/practice/': typeof AuthenticatedPracticeIndexRoute
 }
 export interface FileRoutesByTo {
@@ -207,7 +200,6 @@ export interface FileRoutesByTo {
   '/practice/speaking': typeof AuthenticatedPracticeSpeakingRoute
   '/practice/word-bank': typeof AuthenticatedPracticeWordBankRoute
   '/practice/writing': typeof AuthenticatedPracticeWritingRoute
-  '/api/speaking/evaluate': typeof ApiSpeakingEvaluateRoute
   '/practice': typeof AuthenticatedPracticeIndexRoute
 }
 export interface FileRoutesById {
@@ -234,7 +226,6 @@ export interface FileRoutesById {
   '/_authenticated/practice/speaking': typeof AuthenticatedPracticeSpeakingRoute
   '/_authenticated/practice/word-bank': typeof AuthenticatedPracticeWordBankRoute
   '/_authenticated/practice/writing': typeof AuthenticatedPracticeWritingRoute
-  '/api/speaking/evaluate': typeof ApiSpeakingEvaluateRoute
   '/_authenticated/practice/': typeof AuthenticatedPracticeIndexRoute
 }
 export interface FileRouteTypes {
@@ -261,7 +252,6 @@ export interface FileRouteTypes {
     | '/practice/speaking'
     | '/practice/word-bank'
     | '/practice/writing'
-    | '/api/speaking/evaluate'
     | '/practice/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -285,7 +275,6 @@ export interface FileRouteTypes {
     | '/practice/speaking'
     | '/practice/word-bank'
     | '/practice/writing'
-    | '/api/speaking/evaluate'
     | '/practice'
   id:
     | '__root__'
@@ -311,7 +300,6 @@ export interface FileRouteTypes {
     | '/_authenticated/practice/speaking'
     | '/_authenticated/practice/word-bank'
     | '/_authenticated/practice/writing'
-    | '/api/speaking/evaluate'
     | '/_authenticated/practice/'
   fileRoutesById: FileRoutesById
 }
@@ -326,7 +314,6 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   RefundPolicyRoute: typeof RefundPolicyRoute
   TermsRoute: typeof TermsRoute
-  ApiSpeakingEvaluateRoute: typeof ApiSpeakingEvaluateRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -492,13 +479,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPracticeWritingRouteImport
       parentRoute: typeof AuthenticatedPracticeRoute
     }
-    '/api/speaking/evaluate': {
-      id: '/api/speaking/evaluate'
-      path: '/api/speaking/evaluate'
-      fullPath: '/api/speaking/evaluate'
-      preLoaderRoute: typeof ApiSpeakingEvaluateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -560,7 +540,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   RefundPolicyRoute: RefundPolicyRoute,
   TermsRoute: TermsRoute,
-  ApiSpeakingEvaluateRoute: ApiSpeakingEvaluateRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
