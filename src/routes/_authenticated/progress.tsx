@@ -28,6 +28,8 @@ export const Route = createFileRoute("/_authenticated/progress")({
 });
 
 const LEVELS: CefrLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
+/** Scored practice answers needed before the meter can say "ready". */
+const READY_MIN_ANSWERS = 30;
 const levelToNum = (l: string | null | undefined) => (l ? LEVELS.indexOf(l as CefrLevel) + 1 : 0);
 const numToLevel = (n: number): CefrLevel => {
   const i = Math.max(1, Math.min(6, Math.round(n))) - 1;
@@ -201,7 +203,13 @@ function ProgressPage() {
 
   const currentNum = levelToNum(current);
   const targetNum = levelToNum(target);
-  const readiness = targetNum > 0 ? Math.min(100, Math.round((currentNum / targetNum) * 100)) : 0;
+  const levelReadiness =
+    targetNum > 0 ? Math.min(100, Math.round((currentNum / targetNum) * 100)) : 0;
+  // The level estimate starts from the 5-question placement, so don't tell
+  // anyone to book the exam until enough practice answers back it up.
+  const scoredAnswers = attempts.filter((a) => a.is_correct !== null).length;
+  const enoughEvidence = scoredAnswers >= READY_MIN_ANSWERS;
+  const readiness = enoughEvidence ? levelReadiness : Math.min(levelReadiness, 90);
 
   if (loading) {
     return (
@@ -251,9 +259,11 @@ function ProgressPage() {
               <p className="text-sm text-muted-foreground mt-2 max-w-md">
                 {readiness >= 100
                   ? "You're ready — consider booking the exam."
-                  : readiness >= 80
-                    ? "Almost there. Polish weak spots below."
-                    : "Keep going. Daily short sessions move the needle fastest."}
+                  : levelReadiness >= 100
+                    ? `Your level looks on target. Answer at least ${READY_MIN_ANSWERS} practice questions (${scoredAnswers} so far) to confirm it before booking the exam.`
+                    : readiness >= 80
+                      ? "Almost there. Polish weak spots below."
+                      : "Keep going. Daily short sessions move the needle fastest."}
               </p>
             </div>
             <div className="text-right">
