@@ -30,3 +30,6 @@ export function needsKokoroAudio(url: string | null | undefined): boolean {
     (/#kokoro[\w-]+$/.test(url) && !url.endsWith(AUDIO_VERSION_TAG))
   );
 }
+
+/** In-browser speech recognition for speaking answers (see whisper-browser.ts). */
+export const WHISPER_MODEL = "onnx-community/whisper-base.en";

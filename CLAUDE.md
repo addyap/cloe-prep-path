@@ -15,11 +15,13 @@ The site used to run on a Supabase project that Lovable set up. That project dis
 
 Listening audio is recorded ahead of time with Kokoro (free, runs locally), British voices, into `public/audio/q-<id>.mp3` and `public/audio/passage-<id>.mp3`. `npm run audio` (after a one-off `npm run audio:setup`, which needs `brew install uv ffmpeg espeak-ng`) records what's new or changed and writes each item's `audio_url` (with a `?v=` fingerprint) into the JSON. Edit listening text, then re-run it.
 
-## AI feedback (still OpenAI)
+## Writing and speaking feedback (in the browser, free)
 
-Writing feedback (`src/lib/writing-feedback.functions.ts`) and speaking evaluation (`src/routes/api/speaking/evaluate.ts`) are server functions that call OpenAI with `OPENAI_API_KEY` (a Vercel environment variable). They only mark the answer; the browser saves the attempt (`src/lib/attempts.ts`). They need no sign-in, as before (learners were anonymous then too).
+There is no AI service and no API key. Writing and speaking answers are marked in the learner's browser:
 
-Because there is no sign-in, `src/lib/ai-guard.server.ts` keeps them from being an open OpenAI proxy: the task text and level are looked up from `questions.json` by `question_id` (never taken from the request), learner text and recordings are size-capped, and each IP gets 20 evaluations per 10 minutes. That limit is in memory, per server instance, so also keep a Vercel Firewall rate-limit rule and an OpenAI spend cap.
+- **Speaking** recordings are transcribed on the device by Whisper (`onnx-community/whisper-base.en`, transformers.js) in `src/workers/whisper.worker.ts`, driven by `src/lib/whisper-browser.ts`. The model (about 77 MB) downloads from Hugging Face on first use and is then cached; the recording is never uploaded. It reuses Kokoro's self-hosted ONNX runtime in `public/kokoro-runtime/`, so keep `@huggingface/transformers` at the version kokoro-js uses.
+- **Marking** is rule-based checks in `src/lib/auto-feedback.ts` (length, task keywords, email layout, paragraphs, linking words, sentences, vocabulary range, repetition, tone, common French-speaker mistakes; for speaking also time, pace and hesitations). It gives a checklist, a "checks passed" percentage and tips. It does not estimate a CEFR level: the attempt is saved at the task's level (`src/lib/attempts.ts`), and the mock exam's level comes from its adaptive written part only. Add mistakes to `COMMON_ERRORS` and cover new checks in `tests/auto-feedback.test.ts`.
+- Kokoro is text-to-speech only; it can't transcribe or mark.
 
 ## Commands
 

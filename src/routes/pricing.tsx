@@ -26,8 +26,8 @@ const PRO_FEATURES = [
   "Reading practice",
   "Grammar & vocabulary practice",
   "Progress tracking & CEFR estimate",
-  "Writing practice with AI feedback",
-  "Speaking simulator with AI feedback",
+  "Writing practice with instant feedback",
+  "Speaking simulator with instant feedback",
   "Full timed mock exams",
   "Priority support",
 ];
@@ -38,8 +38,8 @@ function PricingPage() {
       <div className="text-center">
         <h1 className="text-3xl md:text-4xl font-bold text-primary">Free during launch</h1>
         <p className="mt-3 text-muted-foreground max-w-xl mx-auto">
-          Every feature is free during launch — including AI-graded writing and speaking practice
-          and full mock exams. No card required.
+          Every feature is free during launch — including writing and speaking practice with instant
+          feedback and full mock exams. No card required.
         </p>
         <p className="mt-2 text-sm text-muted-foreground max-w-xl mx-auto">
           That includes unlimited listening, reading, and grammar &amp; vocabulary practice with

@@ -21,7 +21,7 @@ function PrivacyPage() {
   return (
     <PublicPageShell>
       <h1 className="text-3xl md:text-4xl font-bold text-primary">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Last updated: 27 July 2026</p>
+      <p className="mt-2 text-sm text-muted-foreground">Last updated: 8 December 2026</p>
 
       <div className="mt-8 space-y-8 text-sm md:text-base leading-relaxed text-foreground/90">
         <section>
@@ -52,9 +52,9 @@ function PrivacyPage() {
               the app can track your progress and adapt difficulty. This stays in your browser.
             </li>
             <li>
-              Text you submit for AI-graded writing feedback, and the transcript of anything you say
-              for AI-graded speaking feedback (see section 3 — we do not keep your raw audio
-              recording).
+              Text you write for writing practice, and the transcript of what you say for speaking
+              practice. Both are checked on your device and saved in your browser; your raw audio
+              recording is not kept or uploaded.
             </li>
             <li>
               Standard technical data (IP address, browser type, pages visited) via our hosting and
@@ -74,10 +74,10 @@ function PrivacyPage() {
               my progress&rdquo; deletes them.
             </li>
             <li>
-              <strong>OpenAI</strong> — grades your writing submissions, transcribes your speaking
-              recordings, and evaluates the transcript, to produce your CEFR feedback. Your writing
-              or recording is sent to OpenAI only when you ask for feedback, and we do not store it
-              on any server; the feedback and transcript are saved in your browser.
+              <strong>Hugging Face</strong> — the first time you use speaking practice or play audio
+              that isn't pre-recorded, your browser downloads the speech models from Hugging Face,
+              which sees your IP address like any website. Your writing and recordings are never
+              sent there or anywhere else: transcription and feedback run on your device.
             </li>
             <li>
               <strong>Vercel</strong> — hosts the website itself.
@@ -92,8 +92,8 @@ function PrivacyPage() {
         <section>
           <h2 className="text-lg font-semibold text-foreground">4. Why we process your data</h2>
           <p className="mt-2">
-            To provide the service you asked for (practice sessions, AI feedback, progress tracking)
-            and — if you subscribe — to bill you. We do not sell your data or use it for
+            To provide the service you asked for (practice sessions, automatic feedback, progress
+            tracking) and — if you subscribe — to bill you. We do not sell your data or use it for
             advertising.
           </p>
         </section>

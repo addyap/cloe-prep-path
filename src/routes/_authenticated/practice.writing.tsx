@@ -1,17 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  PenLine,
-  Timer,
-  Loader2,
-  Trophy,
-  Check,
-  RotateCcw,
-  Sparkles,
-  ArrowRight,
-  AlertCircle,
-} from "lucide-react";
+import { PenLine, Timer, Loader2, RotateCcw, ArrowRight, AlertCircle } from "lucide-react";
 import { db } from "@/lib/local-db";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -20,8 +9,9 @@ import { PracticeErrorState, PracticeRouteError } from "@/components/practice-er
 import { ReportIssueDialog } from "@/components/report-issue-dialog";
 import { ProFreeBadge } from "@/components/pro-free-badge";
 import { cn } from "@/lib/utils";
-import { evaluateWriting, type WritingFeedback } from "@/lib/writing-feedback.functions";
+import { checkWriting, parseWordRange, type AutoFeedback } from "@/lib/auto-feedback";
 import { saveWritingAttempt } from "@/lib/attempts";
+import { AutoFeedbackPanel } from "@/components/auto-feedback-panel";
 
 export const Route = createFileRoute("/_authenticated/practice/writing")({
   head: () => ({ meta: [{ title: "Writing practice — CLOE Prep" }] }),
@@ -37,16 +27,11 @@ type Prompt = {
   cefr_level: Level;
   context_tag: string;
   prompt_text: string;
+  explanation: string | null;
 };
 
 function countWords(s: string) {
   return s.trim().split(/\s+/).filter(Boolean).length;
-}
-
-function parseWordRange(prompt: string): [number, number] | null {
-  const m = prompt.match(/\((\d+)\s*[–-]\s*(\d+)\s*words?\)/i);
-  if (!m) return null;
-  return [parseInt(m[1], 10), parseInt(m[2], 10)];
 }
 
 function WritingPractice() {
@@ -56,19 +41,18 @@ function WritingPractice() {
   const [text, setText] = useState("");
   const [elapsed, setElapsed] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<WritingFeedback | null>(null);
+  const [feedback, setFeedback] = useState<AutoFeedback | null>(null);
   const [overall, setOverall] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const startedAt = useRef<number | null>(null);
-  const evaluate = useServerFn(evaluateWriting);
 
   useEffect(() => {
     (async () => {
       try {
         const { data, error: qError } = await db
           .from("questions")
-          .select("id,cefr_level,context_tag,prompt_text")
+          .select("id,cefr_level,context_tag,prompt_text,explanation")
           .eq("skill", "writing")
           .eq("type", "prompt");
         if (qError) throw qError;
@@ -120,22 +104,13 @@ function WritingPractice() {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await evaluate({
-        data: {
-          question_id: current.id,
-          user_text: text.trim(),
-        },
-      });
+      const res = checkWriting(text.trim(), current);
       await saveWritingAttempt(current.id, text.trim(), res);
       setFeedback(res.feedback);
       setOverall(res.overall);
     } catch (e: unknown) {
-      const msg = (e as Error).message || "Something went wrong.";
-      if (msg.includes("RATE_LIMIT"))
-        setError("Too many evaluations in a short time. Wait a few minutes and try again.");
-      else if (msg.includes("CREDITS_EXHAUSTED"))
-        setError("AI credits exhausted for this workspace.");
-      else setError("Couldn't evaluate your response. Please try again.");
+      console.error(e);
+      setError("Couldn't check your response. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -180,7 +155,7 @@ function WritingPractice() {
             <h1 className="text-2xl md:text-3xl font-bold text-primary">Writing practice</h1>
           </div>
           <p className="text-sm text-muted-foreground mt-2">
-            Pick a professional task. You'll write a response, then get AI-generated CEFR feedback.
+            Pick a professional task. You'll write a response, then get instant automatic feedback.
           </p>
           <div className="mt-3">
             <ProFreeBadge />
@@ -233,86 +208,11 @@ function WritingPractice() {
             <span>Target: {current.cefr_level}</span>
           </div>
 
-          <div className="mt-4 rounded-3xl bg-card border border-border shadow-card p-6 md:p-8">
-            <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-2xl bg-accent/10 text-accent flex items-center justify-center">
-                <Trophy className="h-6 w-6" />
-              </div>
-              <div>
-                <div className="text-xs uppercase font-bold tracking-wider text-muted-foreground">
-                  Estimated level
-                </div>
-                <div className="text-3xl font-bold text-primary">{feedback.estimated_level}</div>
-              </div>
-              <div className="ml-auto text-right">
-                <div className="text-xs uppercase font-bold tracking-wider text-muted-foreground">
-                  Overall
-                </div>
-                <div className="text-3xl font-bold text-accent">{overall}%</div>
-              </div>
-            </div>
-            <p className="mt-4 text-sm text-foreground/80">{feedback.summary}</p>
-          </div>
-
-          {/* Criteria */}
-          <div className="mt-5 grid sm:grid-cols-2 gap-3">
-            {(
-              [
-                ["task_achievement", "Task achievement"],
-                ["coherence", "Coherence"],
-                ["grammar_range", "Grammar & range"],
-                ["vocabulary", "Vocabulary"],
-              ] as const
-            ).map(([key, label]) => {
-              const score = feedback.scores[key];
-              const comment = feedback.comments[key];
-              return (
-                <div key={key} className="rounded-2xl bg-card border border-border p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="font-semibold text-foreground">{label}</div>
-                    <div className="text-sm font-bold text-primary">{score}/5</div>
-                  </div>
-                  <div className="mt-2 flex gap-1">
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <div
-                        key={n}
-                        className={cn(
-                          "h-1.5 flex-1 rounded-full",
-                          n <= score ? "bg-accent" : "bg-secondary",
-                        )}
-                      />
-                    ))}
-                  </div>
-                  <p className="mt-3 text-sm text-foreground/80">{comment}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Suggestions */}
-          <div className="mt-5 rounded-2xl border-2 border-accent/30 bg-accent/5 p-5">
-            <div className="flex items-center gap-2 font-semibold text-foreground">
-              <Sparkles className="h-4 w-4 text-accent" /> Suggestions
-            </div>
-            <ul className="mt-3 space-y-2">
-              {feedback.suggestions.map((s, i) => (
-                <li key={i} className="flex gap-2 text-sm text-foreground/90">
-                  <Check className="h-4 w-4 text-accent flex-shrink-0 mt-0.5" />
-                  <span>{s}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Improved sample */}
-          <div className="mt-5 rounded-2xl border border-border bg-card p-5">
-            <div className="text-xs uppercase font-bold tracking-wider text-muted-foreground">
-              Improved sample ({current.cefr_level})
-            </div>
-            <p className="mt-3 text-sm md:text-base text-foreground whitespace-pre-wrap leading-relaxed">
-              {feedback.improved_sample}
-            </p>
-          </div>
+          <AutoFeedbackPanel
+            feedback={feedback}
+            overall={overall ?? 0}
+            strongAnswer={current.explanation}
+          />
 
           <div className="mt-6 flex flex-wrap gap-3 justify-end">
             <Button variant="outline" onClick={reset}>
@@ -391,7 +291,7 @@ function WritingPractice() {
             </span>
             <span className="text-muted-foreground">
               {text.length === 0
-                ? "Start writing — the AI will grade against the target level."
+                ? "Start writing. When you submit, automatic checks give you instant feedback."
                 : "Tip: keep a professional, polite register."}
             </span>
           </div>
@@ -413,7 +313,7 @@ function WritingPractice() {
           >
             {submitting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Evaluating…
+                <Loader2 className="h-4 w-4 animate-spin" /> Checking…
               </>
             ) : (
               <>

@@ -103,6 +103,13 @@ Vercel Firewall rate-limit rule on `/_serverFn/*` and `/api/speaking/*` (for
 example 30 requests per 10 minutes per IP), and set a monthly budget on the
 OpenAI project behind `OPENAI_API_KEY`.
 
+**Update (8 December 2026):** superseded. OpenAI was removed on branch
+`feat/browser-marking`: speaking answers are transcribed in the browser by
+Whisper and both skills are marked by rule-based checks on the device, so
+there is no marking endpoint and no API key left. The Firewall rule and
+spend cap are no longer needed, and `OPENAI_API_KEY` can be deleted from
+Vercel once that branch is deployed.
+
 **H2. Streak showed 0 on the day a learner practised (France).** **Fixed**
 (`56bc94f`). `computeStreak` and the streak heatmap set _local_ midnight, then
 read the date with `toISOString()` (UTC). In France local midnight is 23:00 UTC

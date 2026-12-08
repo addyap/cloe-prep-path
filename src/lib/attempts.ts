@@ -1,17 +1,11 @@
 /**
- * Saving AI-marked attempts. The server marks the answer (see
- * writing-feedback.functions.ts and api/speaking/evaluate.ts) and the
- * attempt is kept in the learner's browser, like every other attempt.
+ * Saving writing and speaking attempts. They are marked in the browser by the
+ * automatic checks (see auto-feedback.ts) and kept there, like every other
+ * attempt. The attempt's level is the task's level: no level is estimated.
  */
 import { db } from "@/lib/local-db";
-import type { Database, Json } from "@/lib/db-types";
-
-type Level = Database["public"]["Enums"]["cefr_level"];
-
-interface Marked {
-  feedback: { estimated_level: Level };
-  overall: number;
-}
+import type { Json } from "@/lib/db-types";
+import type { Marked } from "@/lib/auto-feedback";
 
 async function save(
   skill: "writing" | "speaking",
@@ -28,7 +22,7 @@ async function save(
       user_id: u.user.id,
       question_id: questionId,
       skill,
-      cefr_level: marked.feedback.estimated_level,
+      cefr_level: marked.feedback.level,
       user_answer: answer,
       is_correct: null,
       score: marked.overall / 100,

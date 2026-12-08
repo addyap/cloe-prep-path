@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/local-db";
 import { saveSpeakingAttempt } from "@/lib/attempts";
+import type { AutoFeedback } from "@/lib/auto-feedback";
+import { markRecording } from "@/lib/whisper-browser";
+import { AutoFeedbackPanel } from "@/components/auto-feedback-panel";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { PracticeErrorState, PracticeRouteError } from "@/components/practice-error";
@@ -54,17 +57,10 @@ type Prompt = {
   cefr_level: Level;
   context_tag: Phase;
   prompt_text: string;
+  explanation: string | null;
 };
 
-type Feedback = {
-  estimated_level: Level;
-  scores: { fluency: number; range: number; accuracy: number; interaction: number };
-  comments: { fluency: string; range: string; accuracy: string; interaction: string };
-  tips: string[];
-  summary: string;
-};
-
-type EvalResult = { transcript: string; feedback: Feedback; overall: number };
+type EvalResult = { transcript: string; feedback: AutoFeedback; overall: number };
 type Mode = "menu" | "practice" | "exam";
 
 function pickPromptForPhase(prompts: Prompt[], phase: Phase, target: Level | null): Prompt | null {
@@ -90,7 +86,7 @@ function SpeakingPractice() {
         const [{ data: qs, error: qError }, { data: userRes }] = await Promise.all([
           db
             .from("questions")
-            .select("id, cefr_level, context_tag, prompt_text")
+            .select("id, cefr_level, context_tag, prompt_text, explanation")
             .eq("skill", "speaking")
             .eq("type", "prompt"),
           db.auth.getUser(),
@@ -184,7 +180,7 @@ function SpeakingPractice() {
               </div>
               <div className="mt-3 font-semibold">Practice mode</div>
               <div className="text-sm text-muted-foreground mt-1">
-                Rehearse any phase, no scoring pressure. Get AI feedback when you ask for it.
+                Rehearse any phase, no scoring pressure. Get automatic feedback when you ask for it.
               </div>
             </button>
             <button
@@ -196,7 +192,8 @@ function SpeakingPractice() {
               </div>
               <div className="mt-3 font-semibold">Exam simulation</div>
               <div className="text-sm text-primary-foreground/80 mt-1">
-                Full ~15 min timed run: interview → role-play → discussion, scored end-to-end.
+                Full ~15 min timed run: interview → role-play → discussion, with automatic checks at
+                the end.
               </div>
             </button>
           </div>
@@ -313,7 +310,6 @@ function SpeakingSession({
           key={`${activePhase}-${current.id}-${step}`}
           phase={activePhase}
           prompt={current}
-          targetLevel={targetLevel}
           mode={mode}
           onSubmitted={handleSubmitted}
         />
@@ -325,13 +321,11 @@ function SpeakingSession({
 function PhaseRecorder({
   phase,
   prompt,
-  targetLevel,
   mode,
   onSubmitted,
 }: {
   phase: Phase;
   prompt: Prompt;
-  targetLevel: Level;
   mode: "practice" | "exam";
   onSubmitted: (r: EvalResult) => void;
 }) {
@@ -341,6 +335,7 @@ function PhaseRecorder({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<EvalResult | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -419,32 +414,20 @@ function PhaseRecorder({
     setRecording(false);
   }
 
-  async function submit(save: boolean) {
+  async function submit() {
     if (!blob) return;
     setSubmitting(true);
     setError(null);
     try {
-      const form = new FormData();
-      form.append("audio", blob, `recording.${blob.type.includes("mp4") ? "mp4" : "webm"}`);
-      form.append("question_id", prompt.id);
-      form.append("target_level", targetLevel);
-      form.append("phase", phase);
-      const res = await fetch("/api/speaking/evaluate", {
-        method: "POST",
-        body: form,
-      });
-      if (!res.ok) {
-        const j = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(j.error ?? `Evaluation failed (${res.status})`);
-      }
-      const data = (await res.json()) as EvalResult;
-      if (save) await saveSpeakingAttempt(prompt.id, data, phase);
+      const data = await markRecording(blob, prompt, meta.seconds, setStatus);
+      await saveSpeakingAttempt(prompt.id, data, phase);
       setResult(data);
       onSubmitted(data);
     } catch (e: unknown) {
-      setError((e as Error).message ?? "Something went wrong.");
+      setError((e as Error).message || "Something went wrong.");
     } finally {
       setSubmitting(false);
+      setStatus(null);
     }
   }
 
@@ -540,13 +523,13 @@ function PhaseRecorder({
                 <RotateCcw className="h-4 w-4 mr-2" /> Re-record
               </Button>
               <Button
-                onClick={() => submit(mode === "exam" ? true : true)}
+                onClick={submit}
                 disabled={submitting}
                 className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 {submitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Scoring…
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Checking…
                   </>
                 ) : (
                   <>
@@ -560,70 +543,44 @@ function PhaseRecorder({
         </div>
       )}
 
+      {submitting && status && (
+        <p className="mt-3 text-sm text-muted-foreground" role="status">
+          {status}
+        </p>
+      )}
+      {!submitting && blob && !result && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Your recording is transcribed on this device and never uploaded. The first time, the
+          speech-recognition model (about 77 MB) is downloaded and then kept by your browser.
+        </p>
+      )}
+
       {error && (
         <div className="mt-4 flex items-start gap-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">
           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" /> {error}
         </div>
       )}
 
-      {result && mode === "practice" && <FeedbackCard result={result} onTryAgain={reset} />}
+      {result && mode === "practice" && (
+        <FeedbackCard result={result} strongAnswer={prompt.explanation} onTryAgain={reset} />
+      )}
     </div>
   );
 }
 
-function FeedbackCard({ result, onTryAgain }: { result: EvalResult; onTryAgain: () => void }) {
+function FeedbackCard({
+  result,
+  strongAnswer,
+  onTryAgain,
+}: {
+  result: EvalResult;
+  strongAnswer: string | null;
+  onTryAgain: () => void;
+}) {
   const { feedback, transcript, overall } = result;
-  const rows: Array<[keyof Feedback["scores"], string]> = [
-    ["fluency", "Fluency"],
-    ["range", "Range"],
-    ["accuracy", "Accuracy"],
-    ["interaction", "Interaction"],
-  ];
   return (
-    <div className="mt-6 rounded-2xl border border-border bg-background p-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">
-            Estimated level
-          </div>
-          <div className="text-3xl font-extrabold text-primary">{feedback.estimated_level}</div>
-        </div>
-        <div className="text-right">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Overall</div>
-          <div className="text-3xl font-extrabold text-accent">{overall}%</div>
-        </div>
-      </div>
-      <p className="mt-3 text-sm text-muted-foreground">{feedback.summary}</p>
-
-      <div className="mt-5 grid sm:grid-cols-2 gap-3">
-        {rows.map(([k, label]) => (
-          <div key={k} className="rounded-xl border border-border p-3">
-            <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold">{label}</div>
-              <div className="text-sm font-mono">{feedback.scores[k]}/5</div>
-            </div>
-            <div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden">
-              <div
-                className="h-full bg-accent"
-                style={{ width: `${(feedback.scores[k] / 5) * 100}%` }}
-              />
-            </div>
-            <div className="mt-2 text-xs text-muted-foreground">{feedback.comments[k]}</div>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-5">
-        <div className="text-sm font-semibold mb-2">Tips</div>
-        <ul className="space-y-1.5 text-sm">
-          {feedback.tips.map((t, i) => (
-            <li key={i} className="flex gap-2">
-              <Sparkles className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-              <span>{t}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+    <div className="mt-6">
+      <AutoFeedbackPanel feedback={feedback} overall={overall} strongAnswer={strongAnswer} />
 
       <details className="mt-5 text-sm">
         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
@@ -653,13 +610,6 @@ function ExamSummary({
   const overallAvg = results.length
     ? Math.round(results.reduce((s, r) => s + r.result.overall, 0) / results.length)
     : 0;
-  const levelCount: Partial<Record<Level, number>> = {};
-  results.forEach((r) => {
-    const l = r.result.feedback.estimated_level;
-    levelCount[l] = (levelCount[l] ?? 0) + 1;
-  });
-  const estimatedLevel =
-    (Object.entries(levelCount).sort((a, b) => b[1]! - a[1]!)[0]?.[0] as Level | undefined) ?? "B1";
 
   return (
     <AppShell>
@@ -669,11 +619,7 @@ function ExamSummary({
           <h1 className="mt-3 text-2xl md:text-3xl font-bold">Exam simulation complete</h1>
           <div className="mt-4 flex flex-wrap gap-6">
             <div>
-              <div className="text-xs uppercase opacity-70">Estimated oral level</div>
-              <div className="text-4xl font-extrabold">{estimatedLevel}</div>
-            </div>
-            <div>
-              <div className="text-xs uppercase opacity-70">Average score</div>
+              <div className="text-xs uppercase opacity-70">Checks passed (average)</div>
               <div className="text-4xl font-extrabold text-accent">{overallAvg}%</div>
             </div>
           </div>
@@ -687,7 +633,7 @@ function ExamSummary({
                   {PHASE_META[r.phase].title}
                 </div>
                 <div className="text-sm font-mono">
-                  {r.result.overall}% · {r.result.feedback.estimated_level}
+                  {r.result.overall}% · {r.result.feedback.level} task
                 </div>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{r.prompt.prompt_text}</p>
