@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { createOpenAiProvider } from "@/lib/ai-gateway.server";
+import { allowAiRequest, findAiTask, visitorId } from "@/lib/ai-guard.server";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
@@ -26,11 +28,12 @@ const FeedbackSchema = z.object({
 
 export type WritingFeedback = z.infer<typeof FeedbackSchema>;
 
+// The task and its level come from the question bank (see ai-guard.server.ts),
+// not from the request. The longest task asks for 250 words (about 1,700
+// characters), so 4,000 leaves room without letting the prompt grow.
 const InputSchema = z.object({
   question_id: z.string().uuid(),
-  prompt_text: z.string().min(1),
-  target_level: z.enum(LEVELS),
-  user_text: z.string().min(1).max(8000),
+  user_text: z.string().trim().min(1).max(4000),
 });
 
 /** Marks a writing task with AI. The learner's browser saves the attempt
@@ -38,6 +41,10 @@ const InputSchema = z.object({
 export const evaluateWriting = createServerFn({ method: "POST" })
   .validator((d: unknown) => InputSchema.parse(d))
   .handler(async ({ data }) => {
+    const task = findAiTask(data.question_id, "writing");
+    if (!task) throw new Error("UNKNOWN_TASK");
+    if (!allowAiRequest(visitorId(getRequest().headers))) throw new Error("RATE_LIMIT");
+
     const key = process.env.OPENAI_API_KEY;
     if (!key) throw new Error("Missing OPENAI_API_KEY");
 
@@ -49,9 +56,9 @@ You assess short professional writing tasks on the CEFR scale (A1–C2).
 You are strict but fair, and you give actionable, specific feedback.
 Always reply in English.`;
 
-    const userPrompt = `TASK (target level ${data.target_level}):
+    const userPrompt = `TASK (target level ${task.cefr_level}):
 """
-${data.prompt_text}
+${task.prompt_text}
 """
 
 CANDIDATE'S RESPONSE:

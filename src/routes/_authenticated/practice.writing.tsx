@@ -122,8 +122,6 @@ function WritingPractice() {
       const res = await evaluate({
         data: {
           question_id: current.id,
-          prompt_text: current.prompt_text,
-          target_level: current.cefr_level,
           user_text: text.trim(),
         },
       });
@@ -133,7 +131,7 @@ function WritingPractice() {
     } catch (e: unknown) {
       const msg = (e as Error).message || "Something went wrong.";
       if (msg.includes("RATE_LIMIT"))
-        setError("AI rate limit reached. Wait a moment and try again.");
+        setError("Too many evaluations in a short time. Wait a few minutes and try again.");
       else if (msg.includes("CREDITS_EXHAUSTED"))
         setError("AI credits exhausted for this workspace.");
       else setError("Couldn't evaluate your response. Please try again.");
@@ -371,6 +369,7 @@ function WritingPractice() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Write your response here…"
+            maxLength={4000}
             className="min-h-[300px] text-base leading-relaxed resize-y rounded-2xl"
             disabled={submitting}
           />
