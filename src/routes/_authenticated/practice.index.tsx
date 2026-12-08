@@ -3,7 +3,10 @@ import { AppShell } from "@/components/app-shell";
 import { Headphones, BookOpen, PenLine, Mic, LayoutGrid } from "lucide-react";
 import { SKILL_ROUTES, type SkillSlug } from "@/lib/skills";
 
-export const Route = createFileRoute("/_authenticated/practice/")({ component: PracticePage });
+export const Route = createFileRoute("/_authenticated/practice/")({
+  head: () => ({ meta: [{ title: "Practice — CLOE Prep" }] }),
+  component: PracticePage,
+});
 
 const SKILLS: { slug: SkillSlug; title: string; icon: typeof Headphones }[] = [
   { slug: "listening", title: "Listening", icon: Headphones },

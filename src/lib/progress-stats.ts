@@ -44,12 +44,14 @@ export function computeActivity(
 export function computeStreak(activity: Record<string, number>): number {
   const days = new Set(Object.keys(activity).filter((k) => activity[k] > 0));
   let streak = 0;
+  // Activity keys are UTC dates (from ISO timestamps), so step through UTC
+  // days. Local midnight read back with toISOString() is the previous UTC
+  // day east of Greenwich (France), which made today's practice not count.
   const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  if (!days.has(dayKey(d))) d.setUTCDate(d.getUTCDate() - 1);
   while (days.has(dayKey(d))) {
     streak += 1;
-    d.setDate(d.getDate() - 1);
+    d.setUTCDate(d.getUTCDate() - 1);
   }
   return streak;
 }

@@ -32,6 +32,7 @@ import { ProFreeBadge } from "@/components/pro-free-badge";
 import { cn, extractSpokenScript, formatTime, gradeAnswer, shuffle } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/mock-exam")({
+  head: () => ({ meta: [{ title: "Mock exam — CLOE Prep" }] }),
   component: MockExamPage,
   errorComponent: PracticeRouteError,
 });
@@ -854,7 +855,6 @@ function OralPhase({
       const form = new FormData();
       form.append("audio", blob, `recording.${blob.type.includes("mp4") ? "mp4" : "webm"}`);
       form.append("question_id", prompt.id);
-      form.append("prompt_text", prompt.prompt_text);
       form.append("target_level", targetLevel);
       form.append("phase", phase);
       const res = await fetch("/api/speaking/evaluate", {

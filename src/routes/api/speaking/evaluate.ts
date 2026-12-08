@@ -2,9 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { createOpenAiProvider } from "@/lib/ai-gateway.server";
+import { allowAiRequest, findAiTask, RATE_LIMIT_MESSAGE, visitorId } from "@/lib/ai-guard.server";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 const PHASES = ["interview", "role_play", "discussion"] as const;
+// The longest answer is 150 seconds: under 5 MB even as 256 kbit/s AAC.
+const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 
 const FeedbackSchema = z.object({
   estimated_level: z.enum(LEVELS),
@@ -122,17 +125,18 @@ export const Route = createFileRoute("/api/speaking/evaluate")({
     handlers: {
       POST: async ({ request }) => {
         try {
-          const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-          if (!OPENAI_API_KEY) {
-            return new Response(JSON.stringify({ error: "Missing OPENAI_API_KEY" }), {
-              status: 500,
+          const length = Number(request.headers.get("content-length") ?? 0);
+          if (length > MAX_AUDIO_BYTES + 64 * 1024) {
+            return new Response(JSON.stringify({ error: "Recording too large (max 8 MB)." }), {
+              status: 413,
               headers: { "Content-Type": "application/json" },
             });
           }
 
           const form = await request.formData();
           const audio = form.get("audio");
-          const prompt_text = String(form.get("prompt_text") ?? "");
+          // The prompt comes from the question bank by id, never from the request.
+          const task = findAiTask(String(form.get("question_id") ?? ""), "speaking");
           const target_level = String(form.get("target_level") ?? "B1") as (typeof LEVELS)[number];
           const phase = String(form.get("phase") ?? "interview") as (typeof PHASES)[number];
 
@@ -142,8 +146,8 @@ export const Route = createFileRoute("/api/speaking/evaluate")({
               headers: { "Content-Type": "application/json" },
             });
           }
-          if (audio.size > 20 * 1024 * 1024) {
-            return new Response(JSON.stringify({ error: "Recording too large (max 20MB)." }), {
+          if (audio.size > MAX_AUDIO_BYTES) {
+            return new Response(JSON.stringify({ error: "Recording too large (max 8 MB)." }), {
               status: 413,
               headers: { "Content-Type": "application/json" },
             });
@@ -154,10 +158,30 @@ export const Route = createFileRoute("/api/speaking/evaluate")({
               headers: { "Content-Type": "application/json" },
             });
           }
+          if (!task) {
+            return new Response(JSON.stringify({ error: "Unknown speaking task." }), {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          if (!allowAiRequest(visitorId(request.headers))) {
+            return new Response(JSON.stringify({ error: RATE_LIMIT_MESSAGE }), {
+              status: 429,
+              headers: { "Content-Type": "application/json", "Retry-After": "600" },
+            });
+          }
+
+          const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+          if (!OPENAI_API_KEY) {
+            return new Response(JSON.stringify({ error: "Missing OPENAI_API_KEY" }), {
+              status: 500,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
 
           const transcript = await transcribe(audio, OPENAI_API_KEY);
           const feedback = await evaluate({
-            prompt_text,
+            prompt_text: task.prompt_text,
             target_level,
             phase,
             transcript,

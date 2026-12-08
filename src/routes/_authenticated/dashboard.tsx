@@ -33,6 +33,7 @@ import {
 } from "@/lib/progress-stats";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  head: () => ({ meta: [{ title: "Dashboard — CLOE Prep" }] }),
   component: Dashboard,
 });
 
@@ -188,7 +189,8 @@ function Dashboard() {
               {!editingGoal && (
                 <button
                   onClick={() => setEditingGoal(true)}
-                  className="text-xs text-accent hover:underline"
+                  aria-label="Edit daily goal"
+                  className="-my-2 -mr-2 min-h-11 min-w-11 px-2 text-xs text-accent hover:underline"
                 >
                   Edit
                 </button>
@@ -288,7 +290,7 @@ function Dashboard() {
             <div className="text-sm text-primary-foreground/80 mt-1">
               Simulate the full adaptive CLOE in one sitting.
             </div>
-            <div className="mt-4 text-sm font-medium text-accent flex items-center gap-1">
+            <div className="mt-4 text-sm font-medium text-accent-on-dark flex items-center gap-1">
               Start mock <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
             </div>
           </Link>

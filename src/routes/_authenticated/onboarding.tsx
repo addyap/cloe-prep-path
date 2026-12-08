@@ -9,6 +9,7 @@ import type { CefrLevel } from "@/components/cefr-progress";
 import { GraduationCap } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
+  head: () => ({ meta: [{ title: "Get started — CLOE Prep" }] }),
   component: Onboarding,
 });
 

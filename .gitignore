@@ -22,13 +22,6 @@ dist-ssr
 .vercel
 public/kokoro-runtime/
 
-# Supabase CLI local cache
-supabase/.temp/
-
-# One-off local convenience file (concatenated migrations for bootstrapping
-# a fresh Supabase project) — not a source of truth, delete after use.
-BOOTSTRAP_NEW_DB.sql
-
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -43,3 +36,8 @@ BOOTSTRAP_NEW_DB.sql
 # Kokoro voice model (npm run audio:setup)
 .venv-kokoro
 .wrangler
+
+# Bun is the package manager (bun.lock); keep npm/yarn/pnpm lockfiles out.
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

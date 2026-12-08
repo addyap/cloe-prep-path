@@ -24,7 +24,7 @@ origin. No speech-service credentials are included in the browser bundle.
 
 Practice and mock exams share one player:
 
-- Current stored Kokoro clips and uploaded recordings play directly.
+- Recorded clips in `public/audio/` play directly.
 - Missing clips, legacy `tts:` placeholders, and older generated clips use
   browser Kokoro. The learner sees model-download and generation progress.
 - Browser model assets and up to 12 generated clips, bounded to 32 MB, are
@@ -105,8 +105,8 @@ generation or cache retention; saved audio remains the least demanding path.
 
 ## Roll back
 
-Revert the code change and redeploy to restore the previous generator. To
-restore specific earlier clips, set their `audio_url` values to the retained
-storage object URLs. Back up the database before a bank-wide re-voice if you
-need to restore all previous assignments together. Learner recording and
-transcription retain their existing implementation.
+Revert the code change and redeploy to restore the previous generator. The
+clips are files in `public/audio/` and their `audio_url` values live in
+`src/data/*.json`, so reverting those files in git restores earlier
+recordings; there is no database or storage bucket to restore. Speaking
+recordings are only sent for transcription and are not stored.

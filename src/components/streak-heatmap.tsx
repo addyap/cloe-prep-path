@@ -14,17 +14,23 @@ export function StreakHeatmap({
   weeks?: number;
 }) {
   const days = weeks * 7;
+  // Activity keys are UTC dates, so build the cells from UTC days (local
+  // midnight is the previous UTC day in France and shifted every cell).
   const today = new Date();
-  today.setHours(0, 0, 0, 0);
   const cells: { day: string; minutes: number; label: string }[] = [];
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(today);
-    d.setDate(d.getDate() - i);
+    d.setUTCDate(d.getUTCDate() - i);
     const key = d.toISOString().slice(0, 10);
     cells.push({
       day: key,
       minutes: activity[key] ?? 0,
-      label: d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }),
+      label: d.toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      }),
     });
   }
 

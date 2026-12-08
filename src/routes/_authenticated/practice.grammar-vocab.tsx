@@ -9,6 +9,7 @@ import { ReportIssueDialog } from "@/components/report-issue-dialog";
 import { cn, formatTime, gradeAnswer, scramble, shuffle } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/grammar-vocab")({
+  head: () => ({ meta: [{ title: "Grammar & vocabulary practice — CLOE Prep" }] }),
   component: GrammarVocabPractice,
   errorComponent: PracticeRouteError,
 });

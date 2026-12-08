@@ -49,9 +49,7 @@ function AccessibilityPage() {
             <li>Skip-to-content links on every page.</li>
             <li>Colour contrast that meets WCAG AA requirements.</li>
             <li>Text that can be resized up to 200% without loss of content.</li>
-            <li>
-              Labels and instructions for all form controls, including practice exercises.
-            </li>
+            <li>Labels and instructions for all form controls, including practice exercises.</li>
           </ul>
         </section>
 

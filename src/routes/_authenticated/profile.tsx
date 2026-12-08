@@ -15,7 +15,10 @@ import {
 import { toast } from "sonner";
 import type { CefrLevel } from "@/components/cefr-progress";
 
-export const Route = createFileRoute("/_authenticated/profile")({ component: ProfilePage });
+export const Route = createFileRoute("/_authenticated/profile")({
+  head: () => ({ meta: [{ title: "Profile — CLOE Prep" }] }),
+  component: ProfilePage,
+});
 
 const LEVELS: CefrLevel[] = ["A1", "A2", "B1", "B2", "C1", "C2"];
 

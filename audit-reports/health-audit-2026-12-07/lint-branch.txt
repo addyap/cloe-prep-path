@@ -1,0 +1,24 @@
+$ eslint .
+
+~/Documents/GitHub/wt-cloe-health-audit-2026-12-07/audit-reports/health-audit-2026-12-07/serve-vercel-output.mjs
+  14:28  error  Replace `·".mjs":·"text/javascript",·".css":·"text/css",` with `⏎··".mjs":·"text/javascript",⏎··".css":·"text/css",⏎·`      prettier/prettier
+  15:24  error  Replace `·".png":·"image/png",·".woff2":·"font/woff2",` with `⏎··".png":·"image/png",⏎··".woff2":·"font/woff2",⏎·`          prettier/prettier
+  16:24  error  Replace `·".xml":·"application/xml",·".txt":·"text/plain",` with `⏎··".xml":·"application/xml",⏎··".txt":·"text/plain",⏎·`  prettier/prettier
+  27:43  error  Insert `⏎···········`                                                                                                       prettier/prettier
+
+~/Documents/GitHub/wt-cloe-health-audit-2026-12-07/src/components/badges-shelf.tsx
+  4:14  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+~/Documents/GitHub/wt-cloe-health-audit-2026-12-07/src/components/ui/button.tsx
+  49:18  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+~/Documents/GitHub/wt-cloe-health-audit-2026-12-07/src/components/ui/toggle.tsx
+  42:18  warning  Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components  react-refresh/only-export-components
+
+~/Documents/GitHub/wt-cloe-health-audit-2026-12-07/src/routes/_authenticated/practice.grammar-vocab.tsx
+  200:6  warning  React Hook useEffect has a missing dependency: 'pool.length'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 8 problems (4 errors, 4 warnings)
+  4 errors and 0 warnings potentially fixable with the `--fix` option.
+
+error: script "lint" exited with code 1
