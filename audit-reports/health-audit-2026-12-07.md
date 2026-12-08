@@ -9,8 +9,9 @@ Evidence is in [`health-audit-2026-12-07/`](health-audit-2026-12-07/): command
 output (`*-main.txt` is `main` before any fix, `lint-branch.txt` is after) and
 browser screenshots.
 
-Fixes are on branch `audit/health-2026-12-07` (worktree
-`~/Documents/GitHub/wt-cloe-health-audit-2026-12-07`), in PR #16.
+The fixes were merged in PR #16 (`e336559`). On 8 December OpenAI was
+removed in PR #17 (`f658b1f`), and the housekeeping and Vercel settings
+were done; see [Follow-up, 8 December 2026](#follow-up-8-december-2026).
 
 ## Results at a glance
 
@@ -103,12 +104,12 @@ Vercel Firewall rate-limit rule on `/_serverFn/*` and `/api/speaking/*` (for
 example 30 requests per 10 minutes per IP), and set a monthly budget on the
 OpenAI project behind `OPENAI_API_KEY`.
 
-**Update (8 December 2026):** superseded. OpenAI was removed on branch
-`feat/browser-marking`: speaking answers are transcribed in the browser by
+**Update (8 December 2026):** superseded. OpenAI was removed in PR #17
+(`f658b1f`, deployed): speaking answers are transcribed in the browser by
 Whisper and both skills are marked by rule-based checks on the device, so
 there is no marking endpoint and no API key left. The Firewall rule and
-spend cap are no longer needed, and `OPENAI_API_KEY` can be deleted from
-Vercel once that branch is deployed.
+spend cap are no longer needed, and `OPENAI_API_KEY` has been deleted from
+Vercel.
 
 **H2. Streak showed 0 on the day a learner practised (France).** **Fixed**
 (`56bc94f`). `computeStreak` and the streak heatmap set _local_ midnight, then
@@ -234,7 +235,7 @@ code.
 object URLs" and backing up "the database". It now says clips are files in
 `public/audio/` restored through git.
 
-## Housekeeping (reported only, nothing deleted)
+## Housekeeping (done 8 December 2026)
 
 - **Worktree `~/Documents/GitHub/wt-cloe-prep-path-audit`**: on
   `feat/csp-nonce` at `1d6af5b`, clean, in sync with its remote, and that
@@ -253,6 +254,14 @@ object URLs" and backing up "the database". It now says clips are files in
   subject matches PR #15 (`e118c7b`), which was squash-merged and then
   changed, so it looks superseded, but its tree differs from `main`; check it
   before deleting.
+
+**Done on 8 December:** both worktrees were removed (about 1.2 GB) and all
+merged branches were deleted: 6 local and 13 on GitHub, including
+`audit/health-2026-12-07` and `feat/browser-marking`. Before deleting, each
+branch was checked to be either in `main` or the exact head of a merged PR.
+`codex/kokoro-browser-audio` is the head of PR #15 (`830002e`), so it was
+merged; its differences from `main` are later changes on `main`. Only
+`main` remains, and the main checkout is up to date at `f658b1f`.
 
 ## Fixes made (branch `audit/health-2026-12-07`, PR #16)
 
@@ -274,13 +283,54 @@ object URLs" and backing up "the database". It now says clips are files in
 On the branch: typecheck passes, lint 0 errors, 20/20 tests, build passes,
 `bun audit` is clean, and the main flows were rechecked in the browser.
 
+## Follow-up, 8 December 2026
+
+**OpenAI removed (PR #17, `f658b1f`).** Writing and speaking are now marked
+in the learner's browser, free, and nothing is uploaded.
+
+- Speaking recordings are transcribed on the device by Whisper
+  (`onnx-community/whisper-base.en`, transformers.js, about 77 MB, cached
+  after the first download), reusing Kokoro's self-hosted ONNX runtime.
+- Both skills are marked by rule-based checks (`src/lib/auto-feedback.ts`):
+  length, task keywords, email layout, paragraphs, linking words, sentences,
+  vocabulary range, repetition, tone, common French-speaker mistakes, and for
+  speaking also time, pace and hesitations. Learners get a checklist, a
+  "checks passed" percentage and tips.
+- What learners lose: no CEFR level from writing or speaking (attempts are
+  saved at the task's level), no examiner-style comments or improved sample,
+  and the mock exam's level now comes from its adaptive written part only.
+- Removed: the OpenAI server function, `/api/speaking/evaluate`, the H1 guard
+  and the `ai`, `@ai-sdk/openai-compatible` and `zod` packages. Privacy
+  policy, terms, FAQ, pricing and refund copy updated (Hugging Face replaces
+  OpenAI as a third party).
+- Checks: typecheck, lint 0 errors, 28/28 tests, build.
+
+**Vercel.** All four environment variables were deleted from the
+cloe-prep-path project: `OPENAI_API_KEY` and the three left from Supabase
+(`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`).
+The project now has none, and none are needed. Revoke the OpenAI key in the
+OpenAI account too if nothing else uses it.
+
+**Tested on production (cloe.antonyaddy.com).**
+
+- A full mock exam: 15 adaptive written items, then all three oral phases.
+  The browser pane has no microphone, so a recorded clip from the site was
+  fed in instead. Whisper downloaded (the security headers allow it), each
+  phase was transcribed accurately, checked and saved, and the results page
+  showed the level from Part 1 and Speaking as "checks passed".
+- Answer shuffling: in the question bank the correct answer is listed first
+  in 757 of 992 multiple-choice questions (76%), so shuffling matters. Every
+  page that shows options shuffles them (mock exam, listening, reading,
+  grammar, word bank; sentence reconstruction uses a scramble that never
+  leaves the words in order). Choosing the first option every time in the
+  mock exam scored 60% listening, 40% reading and 20% grammar, not 76%.
+- The test data was cleared from the browser's local storage afterwards.
+
 ## Not covered
 
-- Live AI marking: no `OPENAI_API_KEY` locally, so writing and speaking were
-  checked only to the point of a graceful error ("Couldn't evaluate your
-  response. Please try again.", `writing-no-api-key.jpg`).
+- Recording with a real microphone (the production test used a recorded clip).
+- Whisper accuracy on French-accented speech; the test clip was a native
+  British voice.
 - Browser Kokoro generation (model download): every listening item has a
   recorded clip, so the fallback was not triggered in the click-through; unit
   tests cover it.
-- Vercel project settings and environment variables (folder not linked).
-- A full mock exam run to the end, and microphone recording.
