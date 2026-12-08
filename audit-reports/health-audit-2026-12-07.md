@@ -46,10 +46,11 @@ Fixes are on branch `audit/health-2026-12-07` (worktree
 `/mock-exam` `/progress` `/profile` `/onboarding` → 200. `/legal-notice` → 301.
 `/nope` → 404. `/sitemap.xml` `/robots.txt` `/og-image.jpg` `/favicon.svg` → 200.
 
-`vite preview` can't serve this build (it looks for `dist/server/server.js`,
+`vite preview` couldn't serve this build (it looks for `dist/server/server.js`,
 see L7), so the build in `.vercel/output` was served with
-[`serve-vercel-output.mjs`](health-audit-2026-12-07/serve-vercel-output.mjs):
-static files first, then the Vercel function, as Vercel routes them.
+[`scripts/serve-vercel-output.mjs`](../scripts/serve-vercel-output.mjs), now
+`npm run preview`: static files first, then the Vercel function, as Vercel
+routes them.
 
 ### Live headers (`curl -sI https://cloe.antonyaddy.com/…`)
 
@@ -161,55 +162,66 @@ errors, 4 warnings (3 fast-refresh, 1 missing hook dependency in
 
 ### Low
 
-**L1. Contrast.** Orange accent text on the dark teal card: "Start mock" on the
-dashboard, 1.96:1 at 14 px; active label in the mobile bottom bar, 2.51:1 at
-10 px. Everything else checked on `/`, `/practice`, `/dashboard` passes.
-_Fix:_ white or a much lighter accent on dark teal.
+All fixed on the branch, except the two notes at the end of L8. The page
+checks below were made on the production build at 375 px.
 
-**L2. Small tap target.** Dashboard "Edit" (daily goal) is 22×16 px. Footer and
-in-text links are 17 px tall (inline text links are exempt under WCAG 2.5.8,
-but addys-english-pro just raised its footer links to 44 px).
-_Fix:_ pad "Edit" to at least 24×24, ideally 44.
+**L1. Contrast.** **Fixed** (`d2630a1`). Coral accent text on the dark teal
+was 1.96:1 ("Start mock" on the dashboard card, 14 px) and 2.51:1 (active
+label in the mobile tab bar, 10 px). A new `--accent-on-dark` colour
+(oklch 0.8 0.12 58) brings them to 5.10:1 and 6.5:1. A contrast scan of
+`/dashboard`, `/practice`, `/progress`, `/mock-exam`, `/practice/speaking` and
+`/profile` now finds no failures (`/` and `/practice` already passed).
 
-**L3. App pages all use the home page's title.** `/dashboard`, `/practice/*`,
-`/progress` and the rest show "CLOE Prep — Pass CLOE with confidence". No SEO
-cost (they are disallowed in `robots.txt`), but screen-reader and tab users
-can't tell pages apart (WCAG 2.4.2). _Fix:_ a `head()` title per route.
+**L2. Small tap target.** **Fixed** (`d2630a1`). The dashboard's daily-goal
+"Edit" button was 22×16 px; it is now 44×44 and has the accessible name "Edit
+daily goal". Footer and in-text links (17 px tall) are inline text links,
+which WCAG 2.5.8 exempts, so they are unchanged.
 
-**L4. Fingerprinted audio is not cached long.** `/audio/*.mp3?v=…` (30 MB, 222
-files) and `/kokoro-runtime/*` (21.6 MB WASM) are served `max-age=0,
-must-revalidate`. The `?v=` fingerprint changes on every re-record, so they are
-safe to cache. _Fix:_ add `vercel.json` headers for `/audio/(.*)` (1 year,
-immutable) and `/kokoro-runtime/(.*)` (a day or a week, since the file name
-has no hash). The build also ships a second, hashed copy of the same WASM in
-`/assets/` that the worker doesn't load.
+**L3. App pages all used the home page's title.** **Fixed** (`d2630a1`). Every
+app page now has its own title ("Dashboard — CLOE Prep", "Listening practice —
+CLOE Prep"…), so tabs and screen readers can tell pages apart (WCAG 2.4.2).
+The title appears once the page loads in the browser. The server HTML of these
+pages still carries the default title, because they are drawn in the browser
+from localStorage, and they are disallowed in `robots.txt` anyway.
 
-**L5. Dead code and unused dependencies.** No direct imports for about 25
-packages, mostly shadcn leftovers: `@hookform/resolvers`, `react-hook-form`,
-`cmdk`, `date-fns`, `embla-carousel-react`, `input-otp`, `react-day-picker`,
-`react-resizable-panels`, `vaul`, and 16 `@radix-ui/*` (accordion, alert-dialog,
-aspect-ratio, avatar, checkbox, collapsible, context-menu, dropdown-menu,
-hover-card, menubar, navigation-menu, popover, progress, scroll-area, slider,
-toggle-group). Unused UI files: `src/components/ui/{separator,sheet,tabs,tooltip}.tsx`.
-`src/lib/db-types.ts` is still the Supabase-generated schema
-(`__InternalSupabase`); `.gitignore` still has two Supabase entries.
-_Fix:_ remove them in one clean-up PR, then rebuild and retest.
+**L4. Fingerprinted audio was not cached long.** **Fixed** (`6efba6c`).
+`/audio/*` (30 MB, 222 clips) is now served `max-age=31536000, immutable`;
+every `audio_url` carries a `?v=` fingerprint that changes on re-record. I left
+`/kokoro-runtime/*` on revalidation on purpose: its file names have no hash, so
+a long cache could pair an old runtime with new worker code after an upgrade,
+and revalidation already avoids re-downloading the 21.6 MB file. Check the
+header on the Vercel preview: the local server doesn't apply `vercel.json`.
 
-**L6. Readiness says "You're ready — consider booking the exam" after the
-placement test alone.** With target B2 and a B2 placement estimate, Progress
-showed 100% readiness after one (wrong) practice answer. A product decision,
-not a code bug: perhaps require a minimum number of attempts first.
+**L5. Dead code and unused dependencies.** **Fixed** (`7270b3e`, `4c4d568`).
+31 unused dependencies are gone (56 → 25): 19 `@radix-ui/*` packages,
+`react-hook-form`, `@hookform/resolvers`, `cmdk`, `date-fns`,
+`embla-carousel-react`, `input-otp`, `react-day-picker`,
+`react-resizable-panels`, `vaul`, `@tanstack/router-plugin` (TanStack Start
+already brings it in) and `vite-tsconfig-paths`. Also removed:
+`src/components/ui/{separator,sheet,tabs,toggle,tooltip}.tsx` and
+`src/hooks/use-mobile.tsx`. `src/lib/db-types.ts` keeps only the row types the
+browser store uses (536 → 366 lines, no Supabase internals), and `.gitignore`
+no longer lists Supabase files. `use-entitlements` stays: it is the switch for
+a future paid plan.
 
-**L7. `npm run preview` doesn't work.** `vite preview` looks for
-`dist/server/server.js`, but the Nitro build writes `.vercel/output`.
-_Fix:_ drop the script, or point it at a small server like the one in the
-evidence folder.
+**L6. Readiness said "You're ready — consider booking the exam" after the
+placement test alone.** **Fixed** (`a0194ae`). The meter now waits for 30
+scored practice answers. Until then it stops at 90% and says "Your level looks
+on target. Answer at least 30 practice questions (N so far) to confirm it
+before booking the exam." Checked in the browser.
 
-**L8. Small things.** Vite 8 now resolves tsconfig paths itself, so
-`vite-tsconfig-paths` can go (`resolve.tsconfigPaths: true`). Node prints a
-`module.register()` deprecation during build. `package.json` is still named
-`tanstack_start_ts`. On mobile the hero headline fades in about 2 s after load,
-which can delay LCP. The sitemap has no `<lastmod>`.
+**L7. `npm run preview` didn't work.** **Fixed** (`4c4d568`). It now runs
+`scripts/serve-vercel-output.mjs` (the server used for this audit). It serves
+`.vercel/output` the way Vercel routes it, on port 4173 or `$PORT`. Checked:
+all 22 routes give the expected status.
+
+**L8. Small things.** **Fixed** (`4c4d568`): `vite-tsconfig-paths` replaced by
+Vite's own `resolve.tsconfigPaths`; `package.json` renamed `cloe-prep-path`;
+`sitemap.xml` has a `<lastmod>` for each page, taken from its last content
+change. **Not changed:** the hero headline still fades in about 2 s after load
+on mobile. That is a design choice; shorten the intro if LCP matters. The
+`module.register()` warning during build comes from a dependency, not this
+code.
 
 **L9. Docs still described Supabase storage.** **Fixed** (`c69c98d`). `docs/kokoro-audio.md` mentioned "uploaded recordings", "storage
 object URLs" and backing up "the database". It now says clips are files in
@@ -246,6 +258,11 @@ object URLs" and backing up "the database". It now says clips are files in
 7. `ce91207` chore(deps): update dependencies and clear all audit advisories (M1)
 8. `67db120` style: reformat for Prettier 3.10
 9. `875cd75` fix(ai): stop the marking endpoints being an open OpenAI proxy (H1)
+10. `d2630a1` fix(a11y): readable coral on dark teal, larger Edit target, page titles (L1–L3)
+11. `6efba6c` perf(cache): keep fingerprinted listening audio for a year (L4)
+12. `7270b3e` chore: remove unused packages, components and Supabase leftovers (L5)
+13. `a0194ae` fix(progress): don't say "book the exam" on the placement test alone (L6)
+14. `4c4d568` chore: working preview script, native tsconfig paths, sitemap dates (L5, L7, L8)
 
 On the branch: typecheck passes, lint 0 errors, 20/20 tests, build passes,
 `bun audit` is clean, and the main flows were rechecked in the browser.
