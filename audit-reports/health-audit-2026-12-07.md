@@ -291,6 +291,7 @@ in the learner's browser, free, and nothing is uploaded.
 - Speaking recordings are transcribed on the device by Whisper
   (`onnx-community/whisper-base.en`, transformers.js, about 77 MB, cached
   after the first download), reusing Kokoro's self-hosted ONNX runtime.
+  Later switched to `whisper-small.en` (PR #19, below).
 - Both skills are marked by rule-based checks (`src/lib/auto-feedback.ts`):
   length, task keywords, email layout, paragraphs, linking words, sentences,
   vocabulary range, repetition, tone, common French-speaker mistakes, and for
@@ -325,12 +326,32 @@ OpenAI account too if nothing else uses it.
   leaves the words in order). Choosing the first option every time in the
   mock exam scored 60% listening, 40% reading and 20% grammar, not 76%.
 - The test data was cleared from the browser's local storage afterwards.
+- This production test ran with `whisper-base.en`, before PR #19.
+
+**Bigger speech model (PR #19, `21ec1a2`).** Speaking is now transcribed
+with `onnx-community/whisper-small.en`, which is more accurate than
+`whisper-base.en` and should cope better with French-accented English.
+
+- Download: about 250 MB instead of 77 MB, once, then cached by the browser.
+- Speed: a full 2.5-minute discussion answer took 89 s on a recent Mac (with
+  the browser pane in the background), against under 5 s for a 30 s clip
+  with the base model. The transcript was accurate (445 words, names,
+  numbers and punctuation correct).
+- The transcription timeout went from 5 to 10 minutes for slower phones, and
+  the waiting message now says it can take a minute or two.
+- Tested on a local production build; typecheck, lint 0 errors, 28/28 tests
+  and the build pass, and the Vercel build passed before merging.
+- If the download or the wait is too heavy on phones, the options are going
+  back to `whisper-base.en` (one line in `src/lib/audio-config.ts`) or using
+  the small model only on computers.
 
 ## Not covered
 
 - Recording with a real microphone (the production test used a recorded clip).
 - Whisper accuracy on French-accented speech; the test clip was a native
   British voice.
+- `whisper-small.en` on a phone: the 250 MB download on mobile data and the
+  transcription time on an older device.
 - Browser Kokoro generation (model download): every listening item has a
   recorded clip, so the fallback was not triggered in the click-through; unit
   tests cover it.
