@@ -26,7 +26,7 @@ const AntonyAddyBar = () => (
         <a href="https://thevitrine.fr/en/#work">Websites</a>
       </li>
       <li>
-        <a href="https://www.antonyaddy.com/ia/en">AI</a>
+        <a href="https://ia.antonyaddy.com/en">AI</a>
       </li>
     </ul>
   </nav>
